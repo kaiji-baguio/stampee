@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
 import { fetchPublicCampaignSignupContext } from '../lib/db/publicSignup';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const SERVICE_UNAVAILABLE_MESSAGE = 'Service is temporarily unavailable. Please try again later.';
 
@@ -31,9 +31,11 @@ function createClaimId() {
 }
 
 export const PublicCampaignSignupPage: React.FC = () => {
+  const navigate = useNavigate();
   const { slug, campaignId } = useParams<{ slug: string; campaignId: string }>();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [checkingCard, setCheckingCard] = useState(false);
   const [error, setError] = useState('');
   const [context, setContext] = useState<Awaited<ReturnType<typeof fetchPublicCampaignSignupContext>>>(null);
   const [claimPayload, setClaimPayload] = useState<ClaimCardPayload | null>(null);
@@ -114,6 +116,58 @@ export const PublicCampaignSignupPage: React.FC = () => {
     setSubmitting(false);
   };
 
+  const handleCheckClaimedCard = async () => {
+    if (!slug || !campaignId || !claimPayload) return;
+    setError('');
+    setCheckingCard(true);
+    try {
+      const { data, error: queryError } = await supabase
+        .from('issued_cards')
+        .select('unique_id, campaign_id, created_at, customers!inner(name, email, mobile)')
+        .eq('campaign_id', campaignId)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (queryError || !data) {
+        setError('Card not found yet. Please ask staff to scan your Claim QR first.');
+        setCheckingCard(false);
+        return;
+      }
+
+      const normalizedName = claimPayload.name.trim().toLowerCase();
+      const normalizedMobile = claimPayload.mobile.trim();
+      const normalizedEmail = claimPayload.email.trim().toLowerCase();
+
+      const matched = data.find((row: {
+        unique_id?: string;
+        customers?: { name?: string; email?: string; mobile?: string } | Array<{ name?: string; email?: string; mobile?: string }>;
+      }) => {
+        const cust = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+        if (!cust || !row.unique_id) return false;
+        const nameMatch = (cust.name ?? '').trim().toLowerCase() === normalizedName;
+        const mobileMatch = normalizedMobile && (cust.mobile ?? '').trim() === normalizedMobile;
+        const emailMatch = normalizedEmail && (cust.email ?? '').trim().toLowerCase() === normalizedEmail;
+        return nameMatch || Boolean(mobileMatch) || Boolean(emailMatch);
+      });
+
+      if (matched?.unique_id) {
+        try {
+          localStorage.removeItem(getClaimStorageKey(slug, campaignId));
+        } catch {
+          // Ignore storage errors
+        }
+        navigate(`/${slug}/${matched.unique_id}`, { replace: true });
+        return;
+      }
+
+      setError('Card not found yet. Please ask staff to scan your Claim QR first.');
+    } catch {
+      setError('Unable to check your card right now. Please try again.');
+    } finally {
+      setCheckingCard(false);
+    }
+  };
+
   const handleResetClaim = () => {
     if (slug && campaignId) {
       try {
@@ -179,7 +233,7 @@ export const PublicCampaignSignupPage: React.FC = () => {
                 Show this QR to your barista
               </h2>
               <p className="mt-1 text-sm text-[#4f5258]">
-                Your card is created and gets its first stamp when scanned at the counter.
+                Once scanned, open your card link below so you can bookmark it for future stamps.
               </p>
 
               <div className="mx-auto mt-5 flex w-fit flex-col items-center rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
@@ -203,11 +257,27 @@ export const PublicCampaignSignupPage: React.FC = () => {
                 )}
               </div>
 
+              {error && (
+                <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                  {error}
+                </div>
+              )}
+
+              <Button
+                type="button"
+                onClick={handleCheckClaimedCard}
+                disabled={checkingCard}
+                className="mt-5 h-12 w-full rounded-xl bg-[#1d1d1f] text-sm font-semibold text-white hover:bg-black/85"
+              >
+                {checkingCard ? 'Opening your card...' : 'I Was Scanned — Open My Card'}
+              </Button>
+
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleResetClaim}
-                className="mt-5 h-11 w-full rounded-xl border-black/15 text-sm font-medium text-[#1d1d1f]"
+                disabled={checkingCard}
+                className="mt-2.5 h-11 w-full rounded-xl border-black/15 text-sm font-medium text-[#1d1d1f]"
               >
                 Edit Details / Start Over
               </Button>
