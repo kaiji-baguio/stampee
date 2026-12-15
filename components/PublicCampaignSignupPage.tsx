@@ -79,36 +79,22 @@ export const PublicCampaignSignupPage: React.FC = () => {
   }, [campaignId, slug]);
 
   const findClaimedCardUniqueId = async (payloadToMatch: ClaimCardPayload): Promise<string | null> => {
-    if (!campaignId) return null;
+    if (!slug || !campaignId) return null;
 
-    const { data, error: queryError } = await supabase
-      .from('issued_cards')
-      .select('unique_id, campaign_id, created_at, customers!inner(name, email, mobile)')
-      .eq('campaign_id', campaignId)
-      .order('created_at', { ascending: false })
-      .limit(15);
+    const { data, error: rpcError } = await supabase.rpc('find_claimed_card_unique_id', {
+      slug_input: slug,
+      campaign_id_input: campaignId,
+      claim_id_input: payloadToMatch.claimId ?? '',
+      customer_name_input: payloadToMatch.name ?? '',
+      customer_mobile_input: payloadToMatch.mobile ?? '',
+      customer_email_input: payloadToMatch.email ?? '',
+    });
 
-    if (queryError || !data) {
+    if (rpcError || typeof data !== 'string' || !data.trim()) {
       return null;
     }
 
-    const normalizedName = payloadToMatch.name.trim().toLowerCase();
-    const normalizedMobile = payloadToMatch.mobile.trim();
-    const normalizedEmail = payloadToMatch.email.trim().toLowerCase();
-
-    const matched = data.find((row: {
-      unique_id?: string;
-      customers?: { name?: string; email?: string; mobile?: string } | Array<{ name?: string; email?: string; mobile?: string }>;
-    }) => {
-      const cust = Array.isArray(row.customers) ? row.customers[0] : row.customers;
-      if (!cust || !row.unique_id) return false;
-      const nameMatch = (cust.name ?? '').trim().toLowerCase() === normalizedName;
-      const mobileMatch = Boolean(normalizedMobile) && (cust.mobile ?? '').trim() === normalizedMobile;
-      const emailMatch = Boolean(normalizedEmail) && (cust.email ?? '').trim().toLowerCase() === normalizedEmail;
-      return Boolean(mobileMatch) || Boolean(emailMatch) || nameMatch;
-    });
-
-    return matched?.unique_id ?? null;
+    return data.trim();
   };
 
   useEffect(() => {
