@@ -78,6 +78,67 @@ export const PublicCampaignSignupPage: React.FC = () => {
     };
   }, [campaignId, slug]);
 
+  const findClaimedCardUniqueId = async (payloadToMatch: ClaimCardPayload): Promise<string | null> => {
+    if (!campaignId) return null;
+
+    const { data, error: queryError } = await supabase
+      .from('issued_cards')
+      .select('unique_id, campaign_id, created_at, customers!inner(name, email, mobile)')
+      .eq('campaign_id', campaignId)
+      .order('created_at', { ascending: false })
+      .limit(15);
+
+    if (queryError || !data) {
+      return null;
+    }
+
+    const normalizedName = payloadToMatch.name.trim().toLowerCase();
+    const normalizedMobile = payloadToMatch.mobile.trim();
+    const normalizedEmail = payloadToMatch.email.trim().toLowerCase();
+
+    const matched = data.find((row: {
+      unique_id?: string;
+      customers?: { name?: string; email?: string; mobile?: string } | Array<{ name?: string; email?: string; mobile?: string }>;
+    }) => {
+      const cust = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+      if (!cust || !row.unique_id) return false;
+      const nameMatch = (cust.name ?? '').trim().toLowerCase() === normalizedName;
+      const mobileMatch = Boolean(normalizedMobile) && (cust.mobile ?? '').trim() === normalizedMobile;
+      const emailMatch = Boolean(normalizedEmail) && (cust.email ?? '').trim().toLowerCase() === normalizedEmail;
+      return Boolean(mobileMatch) || Boolean(emailMatch) || nameMatch;
+    });
+
+    return matched?.unique_id ?? null;
+  };
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !slug || !campaignId || !claimPayload) return;
+
+    let cancelled = false;
+    const poll = async () => {
+      if (cancelled) return;
+      const uniqueId = await findClaimedCardUniqueId(claimPayload);
+      if (cancelled || !uniqueId) return;
+
+      try {
+        localStorage.removeItem(getClaimStorageKey(slug, campaignId));
+      } catch {
+        // Ignore storage errors
+      }
+      navigate(`/${slug}/${uniqueId}`, { replace: true });
+    };
+
+    void poll();
+    const intervalId = window.setInterval(() => {
+      void poll();
+    }, 2500);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [campaignId, claimPayload, navigate, slug]);
+
   const disabled = context?.campaign.isEnabled === false;
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -121,42 +182,14 @@ export const PublicCampaignSignupPage: React.FC = () => {
     setError('');
     setCheckingCard(true);
     try {
-      const { data, error: queryError } = await supabase
-        .from('issued_cards')
-        .select('unique_id, campaign_id, created_at, customers!inner(name, email, mobile)')
-        .eq('campaign_id', campaignId)
-        .order('created_at', { ascending: false })
-        .limit(10);
-
-      if (queryError || !data) {
-        setError('Card not found yet. Please ask staff to scan your Claim QR first.');
-        setCheckingCard(false);
-        return;
-      }
-
-      const normalizedName = claimPayload.name.trim().toLowerCase();
-      const normalizedMobile = claimPayload.mobile.trim();
-      const normalizedEmail = claimPayload.email.trim().toLowerCase();
-
-      const matched = data.find((row: {
-        unique_id?: string;
-        customers?: { name?: string; email?: string; mobile?: string } | Array<{ name?: string; email?: string; mobile?: string }>;
-      }) => {
-        const cust = Array.isArray(row.customers) ? row.customers[0] : row.customers;
-        if (!cust || !row.unique_id) return false;
-        const nameMatch = (cust.name ?? '').trim().toLowerCase() === normalizedName;
-        const mobileMatch = normalizedMobile && (cust.mobile ?? '').trim() === normalizedMobile;
-        const emailMatch = normalizedEmail && (cust.email ?? '').trim().toLowerCase() === normalizedEmail;
-        return nameMatch || Boolean(mobileMatch) || Boolean(emailMatch);
-      });
-
-      if (matched?.unique_id) {
+      const uniqueId = await findClaimedCardUniqueId(claimPayload);
+      if (uniqueId) {
         try {
           localStorage.removeItem(getClaimStorageKey(slug, campaignId));
         } catch {
           // Ignore storage errors
         }
-        navigate(`/${slug}/${matched.unique_id}`, { replace: true });
+        navigate(`/${slug}/${uniqueId}`, { replace: true });
         return;
       }
 
@@ -233,7 +266,7 @@ export const PublicCampaignSignupPage: React.FC = () => {
                 Show this QR to your barista
               </h2>
               <p className="mt-1 text-sm text-[#4f5258]">
-                Once scanned, open your card link below so you can bookmark it for future stamps.
+                Keep this screen open—as soon as staff scans it, you will be sent to your card so you can bookmark it.
               </p>
 
               <div className="mx-auto mt-5 flex w-fit flex-col items-center rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
@@ -257,6 +290,10 @@ export const PublicCampaignSignupPage: React.FC = () => {
                 )}
               </div>
 
+              <p className="mt-3 text-xs text-[#6e6e73]">
+                Waiting for staff scan...
+              </p>
+
               {error && (
                 <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                   {error}
@@ -267,9 +304,9 @@ export const PublicCampaignSignupPage: React.FC = () => {
                 type="button"
                 onClick={handleCheckClaimedCard}
                 disabled={checkingCard}
-                className="mt-5 h-12 w-full rounded-xl bg-[#1d1d1f] text-sm font-semibold text-white hover:bg-black/85"
+                className="mt-4 h-12 w-full rounded-xl bg-[#1d1d1f] text-sm font-semibold text-white hover:bg-black/85"
               >
-                {checkingCard ? 'Opening your card...' : 'I Was Scanned — Open My Card'}
+                {checkingCard ? 'Checking card...' : 'Open My Card Now'}
               </Button>
 
               <Button
