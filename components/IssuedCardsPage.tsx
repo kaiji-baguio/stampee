@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -6,7 +6,7 @@ import {
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import {
-  Plus, Search, CreditCard, MoreHorizontal, Trash, ExternalLink, Lock, QrCode
+  Plus, Search, CreditCard, MoreHorizontal, Trash, ExternalLink, Lock, QrCode, CheckCircle2
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -77,6 +77,9 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
   const canIssue = isEmailVerified;
   const [mutationBusy, setMutationBusy] = useState(false);
   const [mutationError, setMutationError] = useState("");
+  const [claimConfirmation, setClaimConfirmation] = useState("");
+  const processedClaimIdsRef = useRef<Set<string>>(new Set());
+  const claimInFlightRef = useRef(false);
 
   const [isIssueOpen, setIsIssueOpen] = useState(false);
   const [activeKioskData, setActiveKioskData] = useState<{ customer: Customer, card: IssuedCard, template: Template } | null>(null);
@@ -347,6 +350,14 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
   const handleScanResult = useCallback(async (value: string): Promise<ScanDetectionResult> => {
     const claim = parseClaimPayload(value);
     if (claim) {
+      if (claimInFlightRef.current) {
+        return { ok: true };
+      }
+
+      if (claim.claimId && processedClaimIdsRef.current.has(claim.claimId)) {
+        return { ok: false, message: "This claim QR has already been scanned." };
+      }
+
       if (!currentOwner) {
         return { ok: false, message: "Sign in to claim loyalty cards." };
       }
@@ -362,78 +373,94 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
         return { ok: false, message: "This campaign is currently disabled." };
       }
 
-      const existingCustomer =
-        customers.find(
-          (c) =>
-            (claim.mobile && c.mobile && c.mobile.trim() === claim.mobile) ||
-            (claim.email && c.email && c.email.trim().toLowerCase() === claim.email.toLowerCase())
-        ) ?? null;
-
-      const createdCard = await handleIssueCard(targetCampaign, existingCustomer, {
-        name: claim.name,
-        email: claim.email ?? '',
-        mobile: claim.mobile ?? '',
-      });
-
-      const now = new Date();
-      const firstStampTx: Transaction = {
-        id: `tx-first-${Date.now()}`,
-        type: 'stamp_add',
-        amount: 1,
-        date: now.toLocaleString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }),
-        timestamp: now.getTime(),
-        title: 'First Stamp (Claimed)',
-        actorName: currentUser?.businessName ?? 'Owner',
-        actorRole: currentUser?.role ?? 'owner',
-        actorId: currentUser?.id,
-      };
-
-      await updateIssuedCard(createdCard.id, {
-        stamps: 1,
-        lastVisit: new Date().toISOString().split('T')[0],
-      });
-      await insertTransaction(createdCard.id, firstStampTx);
-
-      const stampedCard: IssuedCard = {
-        ...createdCard,
-        stamps: 1,
-        history: [firstStampTx, ...createdCard.history],
-      };
-
-      const resolvedCustomer: Customer = existingCustomer
-        ? {
-            ...existingCustomer,
-            cards: existingCustomer.cards
-              .map((c) => (c.id === createdCard.id ? stampedCard : c))
-              .concat(existingCustomer.cards.some((c) => c.id === createdCard.id) ? [] : [stampedCard]),
-          }
-        : {
-            id: `cust-claimed-${stampedCard.uniqueId}`,
-            name: claim.name,
-            email: claim.email ?? '',
-            mobile: claim.mobile ?? '',
-            status: 'Active',
-            cards: [stampedCard],
-          };
-
-      if (refreshData) {
-        await refreshData();
+      claimInFlightRef.current = true;
+      if (claim.claimId) {
+        processedClaimIdsRef.current.add(claim.claimId);
       }
 
-      setMutationError('');
-      setActiveKioskData({
-        customer: resolvedCustomer,
-        card: stampedCard,
-        template: targetCampaign,
-      });
-      return { ok: true };
+      try {
+        const existingCustomer =
+          customers.find(
+            (c) =>
+              (claim.mobile && c.mobile && c.mobile.trim() === claim.mobile) ||
+              (claim.email && c.email && c.email.trim().toLowerCase() === claim.email.toLowerCase())
+          ) ?? null;
+
+        const createdCard = await handleIssueCard(targetCampaign, existingCustomer, {
+          name: claim.name,
+          email: claim.email ?? '',
+          mobile: claim.mobile ?? '',
+        });
+
+        const now = new Date();
+        const firstStampTx: Transaction = {
+          id: `tx-first-${Date.now()}`,
+          type: 'stamp_add',
+          amount: 1,
+          date: now.toLocaleString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+          }),
+          timestamp: now.getTime(),
+          title: 'First Stamp (Claimed)',
+          remarks: claim.claimId ? `Claim ID: ${claim.claimId}` : undefined,
+          actorName: currentUser?.businessName ?? 'Owner',
+          actorRole: currentUser?.role ?? 'owner',
+          actorId: currentUser?.id,
+        };
+
+        await updateIssuedCard(createdCard.id, {
+          stamps: 1,
+          lastVisit: new Date().toISOString().split('T')[0],
+        });
+        await insertTransaction(createdCard.id, firstStampTx);
+
+        const stampedCard: IssuedCard = {
+          ...createdCard,
+          stamps: 1,
+          history: [firstStampTx, ...createdCard.history],
+        };
+
+        const resolvedCustomer: Customer = existingCustomer
+          ? {
+              ...existingCustomer,
+              cards: existingCustomer.cards
+                .map((c) => (c.id === createdCard.id ? stampedCard : c))
+                .concat(existingCustomer.cards.some((c) => c.id === createdCard.id) ? [] : [stampedCard]),
+            }
+          : {
+              id: `cust-claimed-${stampedCard.uniqueId}`,
+              name: claim.name,
+              email: claim.email ?? '',
+              mobile: claim.mobile ?? '',
+              status: 'Active',
+              cards: [stampedCard],
+            };
+
+        if (refreshData) {
+          await refreshData();
+        }
+
+        setMutationError('');
+        setClaimConfirmation(`Card created for ${claim.name} with 1st stamp added.`);
+        setActiveKioskData({
+          customer: resolvedCustomer,
+          card: stampedCard,
+          template: targetCampaign,
+        });
+        return { ok: true };
+      } catch {
+        if (claim.claimId) {
+          processedClaimIdsRef.current.delete(claim.claimId);
+        }
+        return { ok: false, message: "Unable to claim card right now. Please try again." };
+      } finally {
+        claimInFlightRef.current = false;
+      }
     }
 
     const cardId = extractCardId(value);
@@ -571,6 +598,22 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
           </div>
         </div>
       </div>
+
+      {claimConfirmation && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+            <span>{claimConfirmation}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setClaimConfirmation("")}
+            className="text-xs font-semibold text-emerald-900 underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {mutationError && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
