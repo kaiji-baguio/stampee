@@ -652,7 +652,10 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
                 {cardRows.map(({ customer, card, campaign, progress, canRedeem, isRedeemed, isArchivedCampaign }) => (
                   <TableRow key={card.id}>
                     <TableCell className="font-medium">
-                      <div>{customer.name}</div>
+                      <div className="flex items-center gap-2">
+                        <CreditCard size={15} className="text-muted-foreground" />
+                        <span>{customer.name}</span>
+                      </div>
                       <div className="text-xs text-muted-foreground">{customer.mobile || customer.email || card.uniqueId.slice(0, 8)}</div>
                     </TableCell>
                     <TableCell>
@@ -665,7 +668,7 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
                       <div className="text-sm font-medium">{card.stamps} / {campaign.totalStamps}</div>
                       <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-gray-100">
                         <div
-                          className="h-full bg-primary transition-all"
+                          className={cn("h-full transition-all", isRedeemed ? "bg-gray-400" : "bg-primary")}
                           style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                         />
                       </div>
