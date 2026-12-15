@@ -6,7 +6,7 @@ import {
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import {
-  Plus, Search, CreditCard, MonitorPlay, MoreHorizontal, Trash, ExternalLink, Lock, QrCode
+  Plus, Search, CreditCard, MoreHorizontal, Trash, ExternalLink, Lock, QrCode
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -31,6 +31,43 @@ interface IssuedCardsPageProps {
   refreshData?: () => Promise<void>;
   dataReady?: boolean;
 }
+
+type ParsedClaimPayload = {
+  type: 'claim_card';
+  claimId?: string;
+  slug?: string;
+  campaignId: string;
+  name: string;
+  email?: string;
+  mobile?: string;
+};
+
+const parseClaimPayload = (rawValue: string): ParsedClaimPayload | null => {
+  const trimmed = rawValue.trim();
+  if (!trimmed.startsWith('{')) return null;
+  try {
+    const parsed = JSON.parse(trimmed) as Partial<ParsedClaimPayload>;
+    if (
+      parsed?.type === 'claim_card' &&
+      typeof parsed.campaignId === 'string' &&
+      typeof parsed.name === 'string' &&
+      parsed.name.trim().length > 0
+    ) {
+      return {
+        type: 'claim_card',
+        claimId: parsed.claimId,
+        slug: parsed.slug,
+        campaignId: parsed.campaignId.trim(),
+        name: parsed.name.trim(),
+        email: typeof parsed.email === 'string' ? parsed.email.trim() : '',
+        mobile: typeof parsed.mobile === 'string' ? parsed.mobile.trim() : '',
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
 
 export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, campaigns, setCustomers, refreshData, dataReady = false }) => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -141,7 +178,7 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
           }
           return c;
         }));
-      } catch (error) {
+      } catch {
         setMutationError("Unable to revoke this card right now. Please try again.");
       } finally {
         setMutationBusy(false);
@@ -167,7 +204,11 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
     setIsIssueOpen(true);
   };
 
-  const handleIssueCard = async (campaign: Template, customer: Customer | null, newCustomerData: { name: string, email: string, mobile: string }): Promise<IssuedCard> => {
+  const handleIssueCard = useCallback(async (
+    campaign: Template,
+    customer: Customer | null,
+    newCustomerData: { name: string, email: string, mobile: string }
+  ): Promise<IssuedCard> => {
     if (!currentOwner) {
       throw new Error("You must be signed in as an owner or staff member to issue cards.");
     }
@@ -261,7 +302,7 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
     });
 
     return newCard;
-  };
+  }, [currentOwner, currentUser, setCustomers]);
 
   const extractCardId = (value: string) => {
     let raw = value.trim();
@@ -304,6 +345,97 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
   }, [activeKioskData, clearKioskQuery, dataReady, findKioskMatch, searchParams]);
 
   const handleScanResult = useCallback(async (value: string): Promise<ScanDetectionResult> => {
+    const claim = parseClaimPayload(value);
+    if (claim) {
+      if (!currentOwner) {
+        return { ok: false, message: "Sign in to claim loyalty cards." };
+      }
+      if (!canIssue) {
+        return { ok: false, message: "Confirm your email before issuing cards." };
+      }
+
+      const targetCampaign = campaigns.find((c) => c.id === claim.campaignId);
+      if (!targetCampaign) {
+        return { ok: false, message: "Campaign for this claim QR was not found." };
+      }
+      if (targetCampaign.isEnabled === false) {
+        return { ok: false, message: "This campaign is currently disabled." };
+      }
+
+      const existingCustomer =
+        customers.find(
+          (c) =>
+            (claim.mobile && c.mobile && c.mobile.trim() === claim.mobile) ||
+            (claim.email && c.email && c.email.trim().toLowerCase() === claim.email.toLowerCase())
+        ) ?? null;
+
+      const createdCard = await handleIssueCard(targetCampaign, existingCustomer, {
+        name: claim.name,
+        email: claim.email ?? '',
+        mobile: claim.mobile ?? '',
+      });
+
+      const now = new Date();
+      const firstStampTx: Transaction = {
+        id: `tx-first-${Date.now()}`,
+        type: 'stamp_add',
+        amount: 1,
+        date: now.toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true,
+        }),
+        timestamp: now.getTime(),
+        title: 'First Stamp (Claimed)',
+        actorName: currentUser?.businessName ?? 'Owner',
+        actorRole: currentUser?.role ?? 'owner',
+        actorId: currentUser?.id,
+      };
+
+      await updateIssuedCard(createdCard.id, {
+        stamps: 1,
+        lastVisit: new Date().toISOString().split('T')[0],
+      });
+      await insertTransaction(createdCard.id, firstStampTx);
+
+      const stampedCard: IssuedCard = {
+        ...createdCard,
+        stamps: 1,
+        history: [firstStampTx, ...createdCard.history],
+      };
+
+      const resolvedCustomer: Customer = existingCustomer
+        ? {
+            ...existingCustomer,
+            cards: existingCustomer.cards
+              .map((c) => (c.id === createdCard.id ? stampedCard : c))
+              .concat(existingCustomer.cards.some((c) => c.id === createdCard.id) ? [] : [stampedCard]),
+          }
+        : {
+            id: `cust-claimed-${stampedCard.uniqueId}`,
+            name: claim.name,
+            email: claim.email ?? '',
+            mobile: claim.mobile ?? '',
+            status: 'Active',
+            cards: [stampedCard],
+          };
+
+      if (refreshData) {
+        await refreshData();
+      }
+
+      setMutationError('');
+      setActiveKioskData({
+        customer: resolvedCustomer,
+        card: stampedCard,
+        template: targetCampaign,
+      });
+      return { ok: true };
+    }
+
     const cardId = extractCardId(value);
     if (!cardId) {
       return { ok: false, message: "QR code is invalid. Try scanning again." };
@@ -334,7 +466,7 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
     }
 
     return { ok: false, message: "Card not found. Try scanning again." };
-  }, [findKioskMatch, refreshData, setSearchParams]);
+  }, [canIssue, campaigns, currentOwner, currentUser, customers, findKioskMatch, handleIssueCard, refreshData, setSearchParams]);
 
   const flatList = customers.flatMap(c => c.cards.map(card => ({ customer: c, card })));
 
@@ -384,7 +516,6 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
 
   return (
     <div className="min-h-full space-y-6 bg-gray-50/50 p-4 md:h-full md:overflow-y-auto md:p-8">
-
       {activeKioskData && (
         <KioskMode
           customer={activeKioskData.customer}
@@ -463,189 +594,61 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
             No cards found. Issue one to get started.
           </div>
         ) : (
-          <>
-            <div className="space-y-3 p-3 md:hidden">
-              {cardRows.map(({ customer, card, campaign, progress, canRedeem, isRedeemed, isArchivedCampaign }) => (
-                <div
-                  key={card.id}
-                  className={cn(
-                    "rounded-2xl border p-4 shadow-sm",
-                    isRedeemed ? "border-gray-200 bg-gray-50/70" : "border-border bg-white"
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
-                        isRedeemed ? "bg-gray-100 text-gray-400" : "bg-primary/10 text-primary"
-                      )}>
-                        {isRedeemed ? <Lock size={18} /> : <CreditCard size={20} />}
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Campaign</TableHead>
+                  <TableHead>Stamps</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {cardRows.map(({ customer, card, campaign, progress, canRedeem, isRedeemed, isArchivedCampaign }) => (
+                  <TableRow key={card.id}>
+                    <TableCell className="font-medium">
+                      <div>{customer.name}</div>
+                      <div className="text-xs text-muted-foreground">{customer.mobile || customer.email || card.uniqueId.slice(0, 8)}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span>{card.campaignName}</span>
+                        {isArchivedCampaign && <Badge variant="outline">Archived</Badge>}
                       </div>
-                      <div className={cn("min-w-0", isRedeemed && "opacity-60")}>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-sm font-semibold text-foreground">{card.campaignName}</h2>
-                          {isArchivedCampaign && <Badge variant="outline" className="text-[10px] uppercase tracking-wide">Archived campaign</Badge>}
-                          {isRedeemed && <span className="rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-gray-600">Redeemed</span>}
-                        </div>
-                        <p className="mt-1 truncate text-xs font-mono text-muted-foreground">ID: {card.uniqueId.slice(0, 8)}</p>
-                      </div>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 shrink-0 p-0" disabled={mutationBusy}>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Manage Card</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => openPublicLink(card.uniqueId)}>
-                          <ExternalLink className="mr-2 h-4 w-4" /> Public Link
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        {!isStaff && (
-                          <DropdownMenuItem
-                            className="text-red-600"
-                            onClick={() => handleRevokeCard(customer.id, card.id)}
-                          >
-                            <Trash className="mr-2 h-4 w-4" /> Revoke
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-
-                  <div className={cn("mt-4 flex items-center gap-2", isRedeemed && "opacity-60")}>
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
-                      {customer.name.substring(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{customer.name}</p>
-                      {(customer.email || customer.mobile) && (
-                        <p className="truncate text-xs text-muted-foreground">{customer.email || customer.mobile}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Progress</span>
-                      {isRedeemed ? (
-                        <span className="text-sm font-medium text-muted-foreground">Completed</span>
-                      ) : (
-                        <span className="text-sm font-bold text-foreground">
-                          {card.stamps} <span className="font-normal text-muted-foreground">/ {campaign.totalStamps}</span>
-                        </span>
-                      )}
-                    </div>
-                    {!isRedeemed && (
-                      <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-sm font-medium">{card.stamps} / {campaign.totalStamps}</div>
+                      <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-gray-100">
                         <div
-                          className={cn("h-full rounded-full transition-all", canRedeem ? "bg-green-500" : "bg-primary")}
-                          style={{ width: `${progress}%` }}
+                          className="h-full bg-primary transition-all"
+                          style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                         />
                       </div>
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex flex-col gap-2">
-                    <Button
-                      size="sm"
-                      variant={isRedeemed ? "outline" : "default"}
-                      className={cn("w-full gap-2 rounded-full", canRedeem && !isRedeemed ? "bg-green-600 hover:bg-green-700" : "")}
-                      onClick={() => setActiveKioskData({ customer, card, template: campaign })}
-                    >
-                      {isRedeemed ? <Lock size={14} /> : <MonitorPlay size={14} />}
-                      {isRedeemed ? "View Card" : (canRedeem ? "Redeem Reward" : "Open Kiosk")}
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="hidden overflow-auto md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/30">
-                    <TableHead className="w-[300px]">Card Details</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead className="text-right">Progress</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
-                    <TableHead className="w-[50px]"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {cardRows.map(({ customer, card, campaign, progress, canRedeem, isRedeemed, isArchivedCampaign }) => (
-                    <TableRow key={card.id} className={cn("transition-colors", isRedeemed ? "bg-gray-50/50 hover:bg-gray-50" : "hover:bg-muted/30")}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div className={cn(
-                            "flex h-10 w-10 items-center justify-center rounded-lg",
-                            isRedeemed ? "bg-gray-100 text-gray-400" : "bg-primary/10 text-primary"
-                          )}>
-                            {isRedeemed ? <Lock size={18} /> : <CreditCard size={20} />}
-                          </div>
-                          <div className={cn(isRedeemed && "opacity-60")}>
-                            <div className="flex items-center gap-2 font-semibold text-foreground">
-                              {card.campaignName}
-                              {isArchivedCampaign && <Badge variant="outline" className="text-[10px] uppercase tracking-wide">Archived campaign</Badge>}
-                              {isRedeemed && <span className="rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-gray-600">Redeemed</span>}
-                            </div>
-                            <div className="font-mono text-xs text-muted-foreground">ID: {card.uniqueId.slice(0, 8)}</div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className={cn("flex items-center gap-2", isRedeemed && "opacity-60")}>
-                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
-                            {customer.name.substring(0, 2).toUpperCase()}
-                          </div>
-                          <span className="text-sm font-medium">{customer.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {isRedeemed ? (
-                          <div className="text-sm font-medium text-muted-foreground">Completed</div>
-                        ) : (
-                          <div className="flex flex-col items-end gap-1">
-                            <div className="text-sm font-bold">
-                              {card.stamps} <span className="font-normal text-muted-foreground">/ {campaign.totalStamps}</span>
-                            </div>
-                            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-gray-100">
-                              <div
-                                className={cn("h-full rounded-full transition-all", canRedeem ? "bg-green-500" : "bg-primary")}
-                                style={{ width: `${progress}%` }}
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            className="h-9 w-9 rounded-full"
-                            onClick={() => openPublicLink(card.uniqueId)}
-                            aria-label="Open public link"
-                            title="Open public link"
-                          >
-                            <ExternalLink size={14} />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant={isRedeemed ? "outline" : "default"}
-                            className={cn("gap-2 rounded-full", canRedeem && !isRedeemed ? "bg-green-600 hover:bg-green-700" : "")}
-                            onClick={() => setActiveKioskData({ customer, card, template: campaign })}
-                          >
-                            {isRedeemed ? <Lock size={14} /> : <MonitorPlay size={14} />}
-                            {isRedeemed ? "View" : (canRedeem ? "Redeem" : "Kiosk")}
-                          </Button>
-                        </div>
-                      </TableCell>
-                      <TableCell>
+                    </TableCell>
+                    <TableCell>
+                      {isRedeemed ? (
+                        <Badge variant="secondary">Redeemed</Badge>
+                      ) : canRedeem ? (
+                        <Badge className="bg-amber-500 text-white hover:bg-amber-500">Ready to Redeem</Badge>
+                      ) : (
+                        <Badge variant="outline">Active</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setActiveKioskData({ customer, card, template: campaign })}
+                          disabled={mutationBusy}
+                        >
+                          Open Kiosk
+                        </Button>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0" disabled={mutationBusy}>
+                            <Button variant="ghost" size="icon" disabled={mutationBusy}>
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -665,13 +668,13 @@ export const IssuedCardsPage: React.FC<IssuedCardsPageProps> = ({ customers, cam
                             )}
                           </DropdownMenuContent>
                         </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </div>
     </div>
