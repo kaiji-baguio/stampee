@@ -8,6 +8,7 @@ import { Template, Transaction } from '../types';
 import { cn, resolveHexAndOpacity, hexToRgba } from '../lib/utils';
 import { QrCode, Globe } from 'lucide-react';
 import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from 'simple-icons/icons';
+import { QrCode, Globe, MapPin } from 'lucide-react';
 
 const LottiePlayer = lazy(() => import('lottie-react'));
 
