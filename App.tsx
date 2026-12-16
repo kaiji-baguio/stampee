@@ -225,6 +225,8 @@ const PublicCardWrapper: React.FC = () => {
           colors: data.campaign.colors,
           totalStamps: data.campaign.total_stamps,
           social: data.campaign.social,
+          googleMapsUrl: data.campaign.google_maps_url,
+          mapsPrompt: data.campaign.maps_prompt,
         };
         template = fromStoredTemplate(stored);
       }
@@ -654,7 +656,7 @@ const AppRoutes: React.FC = () => {
 
           <Route element={<DashboardLayout />}>
             <Route element={<RequireRole allowed={["owner"]} />}>
-            <Route path="/dashboard" element={
+              <Route path="/dashboard" element={
                 withSuspense(<DashboardPage campaigns={createdCards} customers={customers} />)
               } />
               <Route path="/campaigns" element={
