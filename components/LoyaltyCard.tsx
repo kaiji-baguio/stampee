@@ -6,9 +6,8 @@ import { QrCodeDisplay } from './ui/qr-code-display';
 import { generateReward } from '../services/rewardService';
 import { Template, Transaction } from '../types';
 import { cn, resolveHexAndOpacity, hexToRgba } from '../lib/utils';
-import { QrCode, Globe } from 'lucide-react';
-import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from 'simple-icons/icons';
 import { QrCode, Globe, MapPin } from 'lucide-react';
+import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from 'simple-icons/icons';
 
 const LottiePlayer = lazy(() => import('lottie-react'));
 
@@ -43,6 +42,8 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
   customerName,
   cardId,
   qrValue,
+  googleMapsUrl,
+  mapsPrompt,
   sizeVariant = 'default',
   isRedeemed = false,
   onStampAddTap,
@@ -99,6 +100,12 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
       default:
         return trimmed;
     }
+  };
+
+  const normalizeMapsUrl = (value: string) => {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
   };
 
   const SimpleIcon = ({ icon, ...props }: React.SVGProps<SVGSVGElement> & { icon: { path: string; viewBox?: string } }) => (
@@ -240,6 +247,11 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
     backgroundColor: hexToRgba(stampInactiveColor.hex, 0.35),
     borderColor: hexToRgba(textColor.hex, 0.12),
   };
+
+  const resolvedMapsUrl = googleMapsUrl?.trim() ? normalizeMapsUrl(googleMapsUrl) : '';
+  const resolvedMapsPrompt =
+    mapsPrompt?.trim() ||
+    "Enjoying your visit? Leave us a review and claim a small token of appreciation";
 
   return (
     <div
@@ -495,6 +507,20 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                 );
               })}
             </div>
+          )}
+
+          {resolvedMapsUrl && (
+            <a
+              href={resolvedMapsUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open Google Maps"
+              className="mt-0.5 inline-flex items-center justify-center gap-1.5 text-xs text-center leading-snug opacity-85 hover:opacity-100 underline underline-offset-4 transition-opacity max-w-xs"
+              style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
+            >
+              <MapPin size={14} className="shrink-0" />
+              <span>{resolvedMapsPrompt}</span>
+            </a>
           )}
         </div>
       </div>
