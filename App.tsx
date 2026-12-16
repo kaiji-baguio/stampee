@@ -69,6 +69,13 @@ const getHexLuminance = (value: string) => {
   return (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
 };
 
+const pickNonEmpty = (primary?: string, fallback?: string) => {
+  const first = primary?.trim();
+  if (first) return first;
+  const second = fallback?.trim();
+  return second || undefined;
+};
+
 const LoyaltyCard = lazy(() => import('./components/LoyaltyCard').then((module) => ({ default: module.LoyaltyCard })));
 const CardEditor = lazy(() => import('./components/CardEditor').then((module) => ({ default: module.CardEditor })));
 const MyCards = lazy(() => import('./components/MyCards').then((module) => ({ default: module.MyCards })));
@@ -234,8 +241,8 @@ const PublicCardWrapper: React.FC = () => {
         template = liveTemplate
           ? {
               ...baseTemplate,
-              googleMapsUrl: baseTemplate.googleMapsUrl ?? liveTemplate.googleMapsUrl,
-              mapsPrompt: baseTemplate.mapsPrompt ?? liveTemplate.mapsPrompt,
+              googleMapsUrl: pickNonEmpty(baseTemplate.googleMapsUrl, liveTemplate.googleMapsUrl),
+              mapsPrompt: pickNonEmpty(baseTemplate.mapsPrompt, liveTemplate.mapsPrompt),
             }
           : baseTemplate;
       } else if (liveCampaignStored) {
