@@ -370,17 +370,17 @@ export const CardEditor: React.FC<CardEditorProps> = ({ initialTemplate, onSave 
   const [backgroundSelectedFileName, setBackgroundSelectedFileName] = useState('');
   const logoFileInputRef = useRef<HTMLInputElement | null>(null);
   const backgroundFileInputRef = useRef<HTMLInputElement | null>(null);
-  
+
   const [bgHex, setBgHex] = useState(template.colors.background || '#ffffff');
   const [bgIntensity, setBgIntensity] = useState(template.backgroundOpacity ?? 100);
   const [textHex, setTextHex] = useState(template.colors.text || '#000000');
-  
+
   const [stampInactiveBgHex, setStampInactiveBgHex] = useState(template.colors.stampInactive || '#cccccc');
   const [stampInactiveIconHex, setStampInactiveIconHex] = useState(template.colors.iconInactive || '#888888');
 
   const [stampActiveBgHex, setStampActiveBgHex] = useState(template.colors.stampActive || '#000000');
   const [stampActiveIconHex, setStampActiveIconHex] = useState(template.colors.iconActive || '#ffffff');
-  
+
   const handleChange = <K extends keyof Template>(field: K, value: Template[K]) => {
     setTemplate(prev => ({
       ...prev,
@@ -401,48 +401,48 @@ export const CardEditor: React.FC<CardEditorProps> = ({ initialTemplate, onSave 
 
   const handleStampsChange = (value: number) => {
     if (!Number.isNaN(value)) {
-        setTemplate(prev => ({
-            ...prev,
-            totalStamps: Math.min(Math.max(value, 3), 16)
-        }));
+      setTemplate(prev => ({
+        ...prev,
+        totalStamps: Math.min(Math.max(value, 3), 16)
+      }));
     }
   };
 
   const updateColors = (
-    type: 'background' | 'text' | 'stampInactiveBg' | 'stampInactiveIcon' | 'stampActiveBg' | 'stampActiveIcon', 
-    hex: string, 
+    type: 'background' | 'text' | 'stampInactiveBg' | 'stampInactiveIcon' | 'stampActiveBg' | 'stampActiveIcon',
+    hex: string,
     intensity?: number
   ) => {
     setTemplate(prev => {
-        const newColors = { ...prev.colors };
-        let nextOpacity = prev.backgroundOpacity ?? 100;
-        
-        if (type === 'background') {
-            const opacity = intensity !== undefined ? intensity : bgIntensity;
-            newColors.background = hex;
-            newColors.cardBackground = hex; 
-            setBgHex(hex);
-            nextOpacity = opacity;
-            if(intensity !== undefined) setBgIntensity(intensity);
-        } else if (type === 'text') {
-            newColors.text = hex;
-            newColors.muted = hex;
-            setTextHex(hex);
-        } else if (type === 'stampInactiveBg') {
-            newColors.stampInactive = hex; 
-            setStampInactiveBgHex(hex);
-        } else if (type === 'stampInactiveIcon') {
-            newColors.iconInactive = hex;
-            setStampInactiveIconHex(hex);
-        } else if (type === 'stampActiveBg') {
-            newColors.stampActive = hex; 
-            newColors.button = hex; 
-            setStampActiveBgHex(hex);
-        } else if (type === 'stampActiveIcon') {
-            newColors.iconActive = hex;
-            setStampActiveIconHex(hex);
-        }
-        return { ...prev, backgroundOpacity: nextOpacity, colors: newColors };
+      const newColors = { ...prev.colors };
+      let nextOpacity = prev.backgroundOpacity ?? 100;
+
+      if (type === 'background') {
+        const opacity = intensity !== undefined ? intensity : bgIntensity;
+        newColors.background = hex;
+        newColors.cardBackground = hex;
+        setBgHex(hex);
+        nextOpacity = opacity;
+        if (intensity !== undefined) setBgIntensity(intensity);
+      } else if (type === 'text') {
+        newColors.text = hex;
+        newColors.muted = hex;
+        setTextHex(hex);
+      } else if (type === 'stampInactiveBg') {
+        newColors.stampInactive = hex;
+        setStampInactiveBgHex(hex);
+      } else if (type === 'stampInactiveIcon') {
+        newColors.iconInactive = hex;
+        setStampInactiveIconHex(hex);
+      } else if (type === 'stampActiveBg') {
+        newColors.stampActive = hex;
+        newColors.button = hex;
+        setStampActiveBgHex(hex);
+      } else if (type === 'stampActiveIcon') {
+        newColors.iconActive = hex;
+        setStampActiveIconHex(hex);
+      }
+      return { ...prev, backgroundOpacity: nextOpacity, colors: newColors };
     });
   };
 
@@ -635,533 +635,550 @@ export const CardEditor: React.FC<CardEditorProps> = ({ initialTemplate, onSave 
 
       <div className="order-2 w-full bg-white p-4 pb-6 sm:p-6 lg:order-1 lg:h-[100dvh] lg:w-1/3 lg:border-r lg:p-10 lg:pb-10 lg:overflow-hidden">
         <div className="mb-2 flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={handleCancel} className="rounded-full">
-                  <ArrowLeft size={20} />
-              </Button>
-              <div>
-                  <h1 className="text-2xl font-bold tracking-tight">Customize</h1>
-                  <p className="text-sm text-muted-foreground">Design your perfect loyalty card.</p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="lg:hidden shrink-0"
-              onClick={() => setIsPreviewOpen(true)}
-            >
-              Live Preview
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={handleCancel} className="rounded-full">
+              <ArrowLeft size={20} />
             </Button>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">Customize</h1>
+              <p className="text-sm text-muted-foreground">Design your perfect loyalty card.</p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="lg:hidden shrink-0"
+            onClick={() => setIsPreviewOpen(true)}
+          >
+            Live Preview
+          </Button>
         </div>
 
         <div className="px-3 sm:px-4 lg:flex-1 lg:overflow-y-auto lg:px-3 lg:pr-3 xl:px-4 lg:no-scrollbar">
-            <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} className="w-full">
-                <AccordionItem value="general">
-                    <AccordionTrigger>
-                        <span className="flex items-center gap-2"><Type size={16}/> General Info</span>
-                    </AccordionTrigger>
-                    <AccordionContent className="space-y-4 pt-2">
-                        <div className="space-y-2">
-                            <Label htmlFor="businessName">Name</Label>
-                            <Input 
-                                id="businessName" 
-                                value={template.name} 
-                                onChange={(e) => handleChange('name', e.target.value)} 
-                                placeholder="e.g. Joe's Coffee"
-                            />
-                        </div>
-                        
-                        <div className="space-y-4 pt-2">
-                            <div className="flex items-center justify-between">
-                                <Label htmlFor="showLogo" className="text-sm font-medium">Show Main Logo</Label>
-                                <Switch 
-                                    id="showLogo"
-                                    checked={template.showLogo !== false}
-                                    onCheckedChange={(checked) => handleChange('showLogo', checked)}
-                                />
-                            </div>
-                        </div>
+          <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} className="w-full">
+            <AccordionItem value="general">
+              <AccordionTrigger>
+                <span className="flex items-center gap-2"><Type size={16} /> General Info</span>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-4 pt-2">
+                <div className="space-y-2">
+                  <Label htmlFor="businessName">Name</Label>
+                  <Input
+                    id="businessName"
+                    value={template.name}
+                    onChange={(e) => handleChange('name', e.target.value)}
+                    placeholder="e.g. Joe's Coffee"
+                  />
+                </div>
 
-                        {template.showLogo !== false && (
-                          <div className="space-y-3">
-                            <div className="space-y-2">
-                              <Label htmlFor="logoUpload">Upload Brand Logo</Label>
-                              <input
-                                id="logoUpload"
-                                ref={logoFileInputRef}
-                                type="file"
-                                accept={LOGO_FILE_ACCEPT}
-                                onChange={(e) => {
-                                  const selected = e.target.files?.[0] ?? null;
-                                  setLogoSelectedFileName(selected?.name ?? '');
-                                  void handleAssetUpload('logo', selected);
-                                  e.target.value = '';
-                                }}
-                                disabled={logoUploadBusy}
-                                className="sr-only"
+                <div className="space-y-4 pt-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="showLogo" className="text-sm font-medium">Show Main Logo</Label>
+                    <Switch
+                      id="showLogo"
+                      checked={template.showLogo !== false}
+                      onCheckedChange={(checked) => handleChange('showLogo', checked)}
+                    />
+                  </div>
+                </div>
+
+                {template.showLogo !== false && (
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="logoUpload">Upload Brand Logo</Label>
+                      <input
+                        id="logoUpload"
+                        ref={logoFileInputRef}
+                        type="file"
+                        accept={LOGO_FILE_ACCEPT}
+                        onChange={(e) => {
+                          const selected = e.target.files?.[0] ?? null;
+                          setLogoSelectedFileName(selected?.name ?? '');
+                          void handleAssetUpload('logo', selected);
+                          e.target.value = '';
+                        }}
+                        disabled={logoUploadBusy}
+                        className="sr-only"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full justify-start"
+                        onClick={() => openFilePicker('logo')}
+                        disabled={logoUploadBusy}
+                      >
+                        {logoUploadBusy ? 'Uploading logo...' : 'Upload logo from device'}
+                      </Button>
+                      {logoSelectedFileName && (
+                        <p className="text-xs text-muted-foreground">
+                          Selected: {logoSelectedFileName}
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        JPG, PNG, WebP, or SVG up to 2MB.
+                      </p>
+                      {logoUploadBusy && (
+                        <p className="text-xs text-muted-foreground">Uploading logo...</p>
+                      )}
+                      {logoUploadError && (
+                        <p className="text-xs text-rose-700">{logoUploadError}</p>
+                      )}
+                      {logoUploadNotice && (
+                        <p className="text-xs text-amber-700">{logoUploadNotice}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="logoImage">Brand Logo URL</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="logoImage"
+                          value={template.logoImage || ''}
+                          onChange={(e) => handleChange('logoImage', e.target.value)}
+                          placeholder="https://example.com/logo.png"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          title="Clear Logo"
+                          onClick={() => void handleClearAsset('logo')}
+                          disabled={logoUploadBusy || !template.logoImage}
+                        >
+                          <X size={14} />
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Replaces the default icon in the header.</p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <Label htmlFor="rewardName">Reward Name</Label>
+                  <Input
+                    id="rewardName"
+                    value={template.rewardName}
+                    onChange={(e) => handleChange('rewardName', e.target.value)}
+                    placeholder="e.g. Free Coffee"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tagline">Tagline / Instruction</Label>
+                  <Input
+                    id="tagline"
+                    value={template.tagline || ''}
+                    onChange={(e) => handleChange('tagline', e.target.value)}
+                    placeholder={`Collect ${template.totalStamps} stamps for a...`}
+                  />
+                  <p className="text-xs text-muted-foreground">Override the default "Collect X stamps..." text.</p>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <Label htmlFor="totalStamps">Number of Stamps</Label>
+                    <span className="inline-flex min-w-12 items-center justify-center rounded-full bg-secondary px-3 py-1 text-sm font-semibold">
+                      {template.totalStamps}
+                    </span>
+                  </div>
+                  <input
+                    id="totalStamps"
+                    type="range"
+                    min={3}
+                    max={16}
+                    step={1}
+                    value={template.totalStamps}
+                    onChange={(e) => handleStampsChange(parseInt(e.target.value, 10))}
+                    className="h-2 w-full cursor-pointer appearance-none rounded-full bg-gray-200"
+                  />
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>3</span>
+                    <span>16</span>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="design">
+              <AccordionTrigger>
+                <span className="flex items-center gap-2"><Palette size={16} /> Design & Colors</span>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-6 pt-2">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs uppercase tracking-wider text-muted-foreground">Preset Palettes</Label>
+                    <span className="text-[10px] text-muted-foreground">Built-in themes</span>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex w-full items-center justify-between rounded-lg border border-[#b5bccb] bg-[#d3d8e2] px-3 py-2 text-left text-[#3f4865] transition-colors hover:bg-[#c7cdd9]"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex shrink-0 gap-1">
+                            {previewSwatches.map((swatch, idx) => (
+                              <span
+                                key={`${swatch}-${idx}`}
+                                className="h-4 w-4 rounded-[3px] border border-black/10"
+                                style={{ backgroundColor: swatch }}
                               />
-                              <Button
-                                type="button"
-                                variant="outline"
-                                className="w-full justify-start"
-                                onClick={() => openFilePicker('logo')}
-                                disabled={logoUploadBusy}
-                              >
-                                {logoUploadBusy ? 'Uploading logo...' : 'Upload logo from device'}
-                              </Button>
-                              {logoSelectedFileName && (
-                                <p className="text-xs text-muted-foreground">
-                                  Selected: {logoSelectedFileName}
-                                </p>
-                              )}
-                              <p className="text-xs text-muted-foreground">
-                                JPG, PNG, WebP, or SVG up to 2MB.
-                              </p>
-                              {logoUploadBusy && (
-                                <p className="text-xs text-muted-foreground">Uploading logo...</p>
-                              )}
-                              {logoUploadError && (
-                                <p className="text-xs text-rose-700">{logoUploadError}</p>
-                              )}
-                              {logoUploadNotice && (
-                                <p className="text-xs text-amber-700">{logoUploadNotice}</p>
-                              )}
-                            </div>
-                            <div className="space-y-2">
-                              <Label htmlFor="logoImage">Brand Logo URL</Label>
-                              <div className="flex gap-2">
-                                <Input
-                                  id="logoImage"
-                                  value={template.logoImage || ''}
-                                  onChange={(e) => handleChange('logoImage', e.target.value)}
-                                  placeholder="https://example.com/logo.png"
-                                />
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon"
-                                  title="Clear Logo"
-                                  onClick={() => void handleClearAsset('logo')}
-                                  disabled={logoUploadBusy || !template.logoImage}
-                                >
-                                  <X size={14} />
-                                </Button>
-                              </div>
-                              <p className="text-xs text-muted-foreground">Replaces the default icon in the header.</p>
-                            </div>
+                            ))}
                           </div>
-                        )}
-
-                        <div className="space-y-2">
-                            <Label htmlFor="rewardName">Reward Name</Label>
-                            <Input 
-                                id="rewardName" 
-                                value={template.rewardName} 
-                                onChange={(e) => handleChange('rewardName', e.target.value)} 
-                                placeholder="e.g. Free Coffee"
-                            />
+                          <span className="truncate text-sm font-semibold">
+                            {selectedPalette?.name ?? 'Custom Theme'}
+                          </span>
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="tagline">Tagline / Instruction</Label>
-                            <Input 
-                                id="tagline" 
-                                value={template.tagline || ''} 
-                                onChange={(e) => handleChange('tagline', e.target.value)} 
-                                placeholder={`Collect ${template.totalStamps} stamps for a...`}
-                            />
-                            <p className="text-xs text-muted-foreground">Override the default "Collect X stamps..." text.</p>
-                        </div>
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between gap-3">
-                                <Label htmlFor="totalStamps">Number of Stamps</Label>
-                                <span className="inline-flex min-w-12 items-center justify-center rounded-full bg-secondary px-3 py-1 text-sm font-semibold">
-                                    {template.totalStamps}
-                                </span>
+                        <ChevronDown size={16} className="shrink-0 opacity-70" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      sideOffset={6}
+                      className="w-[--radix-dropdown-menu-trigger-width] min-w-[280px] max-h-[18rem] overflow-y-auto rounded-lg border border-[#a8b0c3] bg-[#c8ceda] p-1.5 text-[#434b67] shadow-xl"
+                    >
+                      <p className="px-2 pb-1 pt-0.5 text-xs font-semibold tracking-wide text-[#68718d]">
+                        Built-in Themes
+                      </p>
+                      {PALETTE_PRESETS.map((palette) => {
+                        const selected = isPaletteSelected(palette);
+                        return (
+                          <DropdownMenuItem
+                            key={palette.id}
+                            onSelect={() => applyPalette(palette)}
+                            className={
+                              `mb-1 flex items-center justify-between rounded-md px-2 py-2 text-sm outline-none transition-colors ` +
+                              (selected
+                                ? 'bg-[#1298d2] text-white focus:bg-[#1298d2] focus:text-white'
+                                : 'text-[#434b67] hover:bg-[#b9c0cf] focus:bg-[#b9c0cf] focus:text-[#2f3650]')
+                            }
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="flex shrink-0 gap-1">
+                                {palette.swatches.map((swatch, idx) => (
+                                  <span
+                                    key={`${palette.id}-${swatch}-${idx}`}
+                                    className="h-4 w-4 rounded-[2px] border border-black/10"
+                                    style={{ backgroundColor: swatch }}
+                                  />
+                                ))}
+                              </div>
+                              <span className="truncate font-medium">{palette.name}</span>
                             </div>
-                            <input
-                                id="totalStamps"
-                                type="range"
-                                min={3}
-                                max={16}
-                                step={1}
-                                value={template.totalStamps}
-                                onChange={(e) => handleStampsChange(parseInt(e.target.value, 10))}
-                                className="h-2 w-full cursor-pointer appearance-none rounded-full bg-gray-200"
-                            />
-                            <div className="flex justify-between text-xs text-muted-foreground">
-                                <span>3</span>
-                                <span>16</span>
-                            </div>
-                        </div>
-                    </AccordionContent>
-                </AccordionItem>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
 
-                <AccordionItem value="design">
-                    <AccordionTrigger>
-                        <span className="flex items-center gap-2"><Palette size={16}/> Design & Colors</span>
-                    </AccordionTrigger>
-                    <AccordionContent className="space-y-6 pt-2">
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                                <Label className="text-xs uppercase tracking-wider text-muted-foreground">Preset Palettes</Label>
-                                <span className="text-[10px] text-muted-foreground">Built-in themes</span>
-                            </div>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <button
-                                        type="button"
-                                        className="flex w-full items-center justify-between rounded-lg border border-[#b5bccb] bg-[#d3d8e2] px-3 py-2 text-left text-[#3f4865] transition-colors hover:bg-[#c7cdd9]"
-                                    >
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <div className="flex shrink-0 gap-1">
-                                                {previewSwatches.map((swatch, idx) => (
-                                                    <span
-                                                        key={`${swatch}-${idx}`}
-                                                        className="h-4 w-4 rounded-[3px] border border-black/10"
-                                                        style={{ backgroundColor: swatch }}
-                                                    />
-                                                ))}
-                                            </div>
-                                            <span className="truncate text-sm font-semibold">
-                                                {selectedPalette?.name ?? 'Custom Theme'}
-                                            </span>
-                                        </div>
-                                        <ChevronDown size={16} className="shrink-0 opacity-70" />
-                                    </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                    align="start"
-                                    sideOffset={6}
-                                    className="w-[--radix-dropdown-menu-trigger-width] min-w-[280px] max-h-[18rem] overflow-y-auto rounded-lg border border-[#a8b0c3] bg-[#c8ceda] p-1.5 text-[#434b67] shadow-xl"
-                                >
-                                    <p className="px-2 pb-1 pt-0.5 text-xs font-semibold tracking-wide text-[#68718d]">
-                                        Built-in Themes
-                                    </p>
-                                    {PALETTE_PRESETS.map((palette) => {
-                                        const selected = isPaletteSelected(palette);
-                                        return (
-                                            <DropdownMenuItem
-                                                key={palette.id}
-                                                onSelect={() => applyPalette(palette)}
-                                                className={
-                                                    `mb-1 flex items-center justify-between rounded-md px-2 py-2 text-sm outline-none transition-colors ` +
-                                                    (selected
-                                                      ? 'bg-[#1298d2] text-white focus:bg-[#1298d2] focus:text-white'
-                                                      : 'text-[#434b67] hover:bg-[#b9c0cf] focus:bg-[#b9c0cf] focus:text-[#2f3650]')
-                                                }
-                                            >
-                                                <div className="flex min-w-0 items-center gap-3">
-                                                    <div className="flex shrink-0 gap-1">
-                                                        {palette.swatches.map((swatch, idx) => (
-                                                            <span
-                                                                key={`${palette.id}-${swatch}-${idx}`}
-                                                                className="h-4 w-4 rounded-[2px] border border-black/10"
-                                                                style={{ backgroundColor: swatch }}
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                    <span className="truncate font-medium">{palette.name}</span>
-                                                </div>
-                                            </DropdownMenuItem>
-                                        );
-                                    })}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
+                <div className="space-y-3">
+                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">Background</Label>
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full overflow-hidden border shadow-sm shrink-0 relative">
+                      <input
+                        type="color"
+                        value={bgHex}
+                        onChange={(e) => updateColors('background', e.target.value)}
+                        className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
+                      />
+                    </div>
+                    <div className="flex-1 space-y-1">
+                      <Label className="text-xs">
+                        {template.backgroundImage ? "Overlay Opacity" : "Color Intensity"} ({bgIntensity}%)
+                      </Label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground">
+                          {template.backgroundImage ? "Clear" : "Transparent"}
+                        </span>
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={bgIntensity}
+                          onChange={(e) => updateColors('background', bgHex, parseInt(e.target.value))}
+                          className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                        />
+                        <span className="text-[10px] text-muted-foreground">Solid</span>
+                      </div>
+                    </div>
+                  </div>
 
-                        <div className="space-y-3">
-                            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Background</Label>
-                            <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 rounded-full overflow-hidden border shadow-sm shrink-0 relative">
-                                    <input 
-                                        type="color" 
-                                        value={bgHex}
-                                        onChange={(e) => updateColors('background', e.target.value)}
-                                        className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
-                                    />
-                                </div>
-                                <div className="flex-1 space-y-1">
-                                    <Label className="text-xs">
-                                      {template.backgroundImage ? "Overlay Opacity" : "Color Intensity"} ({bgIntensity}%)
-                                    </Label>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-[10px] text-muted-foreground">
-                                          {template.backgroundImage ? "Clear" : "Transparent"}
-                                        </span>
-                                        <input 
-                                            type="range" 
-                                            min="0" 
-                                            max="100" 
-                                            value={bgIntensity} 
-                                            onChange={(e) => updateColors('background', bgHex, parseInt(e.target.value))}
-                                            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                                        />
-                                        <span className="text-[10px] text-muted-foreground">Solid</span>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div className="space-y-2 mt-2">
-                                <Label htmlFor="backgroundUpload" className="text-xs">Upload Background Image</Label>
-                                <input
-                                    id="backgroundUpload"
-                                    ref={backgroundFileInputRef}
-                                    type="file"
-                                    accept={BACKGROUND_FILE_ACCEPT}
-                                    onChange={(e) => {
-                                      const selected = e.target.files?.[0] ?? null;
-                                      setBackgroundSelectedFileName(selected?.name ?? '');
-                                      void handleAssetUpload('background', selected);
-                                      e.target.value = '';
-                                    }}
-                                    disabled={backgroundUploadBusy}
-                                    className="sr-only"
-                                />
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  className="w-full justify-start"
-                                  onClick={() => openFilePicker('background')}
-                                  disabled={backgroundUploadBusy}
-                                >
-                                  {backgroundUploadBusy ? 'Uploading background...' : 'Upload background from device'}
-                                </Button>
-                                {backgroundSelectedFileName && (
-                                  <p className="text-xs text-muted-foreground">
-                                    Selected: {backgroundSelectedFileName}
-                                  </p>
-                                )}
-                                <p className="text-xs text-muted-foreground">JPG, PNG, or WebP up to 6MB.</p>
-                                {backgroundUploadBusy && (
-                                  <p className="text-xs text-muted-foreground">Uploading background...</p>
-                                )}
-                                {backgroundUploadError && (
-                                  <p className="text-xs text-rose-700">{backgroundUploadError}</p>
-                                )}
-                                {backgroundUploadNotice && (
-                                  <p className="text-xs text-amber-700">{backgroundUploadNotice}</p>
-                                )}
-                            </div>
+                  <div className="space-y-2 mt-2">
+                    <Label htmlFor="backgroundUpload" className="text-xs">Upload Background Image</Label>
+                    <input
+                      id="backgroundUpload"
+                      ref={backgroundFileInputRef}
+                      type="file"
+                      accept={BACKGROUND_FILE_ACCEPT}
+                      onChange={(e) => {
+                        const selected = e.target.files?.[0] ?? null;
+                        setBackgroundSelectedFileName(selected?.name ?? '');
+                        void handleAssetUpload('background', selected);
+                        e.target.value = '';
+                      }}
+                      disabled={backgroundUploadBusy}
+                      className="sr-only"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full justify-start"
+                      onClick={() => openFilePicker('background')}
+                      disabled={backgroundUploadBusy}
+                    >
+                      {backgroundUploadBusy ? 'Uploading background...' : 'Upload background from device'}
+                    </Button>
+                    {backgroundSelectedFileName && (
+                      <p className="text-xs text-muted-foreground">
+                        Selected: {backgroundSelectedFileName}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">JPG, PNG, or WebP up to 6MB.</p>
+                    {backgroundUploadBusy && (
+                      <p className="text-xs text-muted-foreground">Uploading background...</p>
+                    )}
+                    {backgroundUploadError && (
+                      <p className="text-xs text-rose-700">{backgroundUploadError}</p>
+                    )}
+                    {backgroundUploadNotice && (
+                      <p className="text-xs text-amber-700">{backgroundUploadNotice}</p>
+                    )}
+                  </div>
 
-                            <div className="space-y-1">
-                                <Label htmlFor="bgImage" className="text-xs">Background Image URL</Label>
-                                <div className="flex gap-2">
-                                    <Input 
-                                        id="bgImage" 
-                                        value={template.backgroundImage || ''} 
-                                        onChange={(e) => handleChange('backgroundImage', e.target.value)} 
-                                        placeholder="https://..."
-                                        className="text-xs"
-                                    />
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="icon"
-                                      onClick={() => void handleClearAsset('background')}
-                                      title="Clear Image"
-                                      disabled={backgroundUploadBusy || !template.backgroundImage}
-                                    >
-                                        <ImageIcon size={14} />
-                                    </Button>
-                                </div>
-                            </div>
-                        </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="bgImage" className="text-xs">Background Image URL</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="bgImage"
+                        value={template.backgroundImage || ''}
+                        onChange={(e) => handleChange('backgroundImage', e.target.value)}
+                        placeholder="https://..."
+                        className="text-xs"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => void handleClearAsset('background')}
+                        title="Clear Image"
+                        disabled={backgroundUploadBusy || !template.backgroundImage}
+                      >
+                        <ImageIcon size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-3">
-                                <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Empty Slot</Label>
-                                
-                                <div className="space-y-1">
-                                    <p className="text-[10px] text-muted-foreground">Background</p>
-                                    <div className="flex items-center gap-2">
-                                        <div className="h-8 w-8 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
-                                            <input 
-                                                type="color" 
-                                                value={stampInactiveBgHex}
-                                                onChange={(e) => updateColors('stampInactiveBg', e.target.value)}
-                                                className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
-                                            />
-                                        </div>
-                                        <span className="text-[10px] font-mono text-muted-foreground">{stampInactiveBgHex}</span>
-                                    </div>
-                                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-3">
+                    <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Empty Slot</Label>
 
-                                <div className="space-y-1">
-                                    <p className="text-[10px] text-muted-foreground">Icon Color</p>
-                                    <div className="flex items-center gap-2">
-                                        <div className="h-8 w-8 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
-                                            <input 
-                                                type="color" 
-                                                value={stampInactiveIconHex}
-                                                onChange={(e) => updateColors('stampInactiveIcon', e.target.value)}
-                                                className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
-                                            />
-                                        </div>
-                                        <span className="text-[10px] font-mono text-muted-foreground">{stampInactiveIconHex}</span>
-                                    </div>
-                                </div>
-                            </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-muted-foreground">Background</p>
+                      <div className="flex items-center gap-2">
+                        <div className="h-8 w-8 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
+                          <input
+                            type="color"
+                            value={stampInactiveBgHex}
+                            onChange={(e) => updateColors('stampInactiveBg', e.target.value)}
+                            className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
+                          />
+                        </div>
+                        <span className="text-[10px] font-mono text-muted-foreground">{stampInactiveBgHex}</span>
+                      </div>
+                    </div>
 
-                            <div className="space-y-3">
-                                <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Filled Slot</Label>
-                                
-                                <div className="space-y-1">
-                                    <p className="text-[10px] text-muted-foreground">Background</p>
-                                    <div className="flex items-center gap-2">
-                                        <div className="h-8 w-8 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
-                                            <input 
-                                                type="color" 
-                                                value={stampActiveBgHex}
-                                                onChange={(e) => updateColors('stampActiveBg', e.target.value)}
-                                                className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
-                                            />
-                                        </div>
-                                        <span className="text-[10px] font-mono text-muted-foreground">{stampActiveBgHex}</span>
-                                    </div>
-                                </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-muted-foreground">Icon Color</p>
+                      <div className="flex items-center gap-2">
+                        <div className="h-8 w-8 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
+                          <input
+                            type="color"
+                            value={stampInactiveIconHex}
+                            onChange={(e) => updateColors('stampInactiveIcon', e.target.value)}
+                            className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
+                          />
+                        </div>
+                        <span className="text-[10px] font-mono text-muted-foreground">{stampInactiveIconHex}</span>
+                      </div>
+                    </div>
+                  </div>
 
-                                <div className="space-y-1">
-                                    <p className="text-[10px] text-muted-foreground">Icon Color</p>
-                                    <div className="flex items-center gap-2">
-                                        <div className="h-8 w-8 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
-                                            <input 
-                                                type="color" 
-                                                value={stampActiveIconHex}
-                                                onChange={(e) => updateColors('stampActiveIcon', e.target.value)}
-                                                className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
-                                            />
-                                        </div>
-                                        <span className="text-[10px] font-mono text-muted-foreground">{stampActiveIconHex}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                  <div className="space-y-3">
+                    <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Filled Slot</Label>
 
-                        <div className="space-y-2 pt-2 border-t">
-                            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Main Text Color</Label>
-                            <div className="flex items-center gap-2">
-                                <div className="h-10 w-10 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
-                                    <input 
-                                        type="color" 
-                                        value={textHex}
-                                        onChange={(e) => updateColors('text', e.target.value)}
-                                        className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
-                                    />
-                                </div>
-                                <span className="text-xs text-muted-foreground font-mono">{textHex}</span>
-                            </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-muted-foreground">Background</p>
+                      <div className="flex items-center gap-2">
+                        <div className="h-8 w-8 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
+                          <input
+                            type="color"
+                            value={stampActiveBgHex}
+                            onChange={(e) => updateColors('stampActiveBg', e.target.value)}
+                            className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
+                          />
                         </div>
+                        <span className="text-[10px] font-mono text-muted-foreground">{stampActiveBgHex}</span>
+                      </div>
+                    </div>
 
-                    </AccordionContent>
-                </AccordionItem>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-muted-foreground">Icon Color</p>
+                      <div className="flex items-center gap-2">
+                        <div className="h-8 w-8 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
+                          <input
+                            type="color"
+                            value={stampActiveIconHex}
+                            onChange={(e) => updateColors('stampActiveIcon', e.target.value)}
+                            className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
+                          />
+                        </div>
+                        <span className="text-[10px] font-mono text-muted-foreground">{stampActiveIconHex}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-                <AccordionItem value="icons">
-                    <AccordionTrigger>
-                        <span className="flex items-center gap-2"><Grid size={16}/> Icon</span>
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-2">
-                        <div className="grid grid-cols-4 gap-2">
-                            {ICON_OPTIONS.map((item, idx) => {
-                                const IsSelected = template.icon === item.icon;
-                                return (
-                                    <button
-                                        key={idx}
-                                        onClick={() => handleChange('icon', item.icon)}
-                                        className={`
-                                            flex flex-col items-center justify-center gap-1 p-3 rounded-lg border transition-all
-                                            ${IsSelected 
-                                                ? 'bg-primary text-primary-foreground border-primary ring-2 ring-primary ring-offset-2' 
-                                                : 'hover:bg-secondary hover:border-secondary-foreground/20 bg-white'
-                                            }
-                                        `}
-                                    >
-                                        <item.icon size={24} />
-                                        <span className="text-[10px] font-medium truncate w-full text-center">{item.label}</span>
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    </AccordionContent>
-                </AccordionItem>
+                <div className="space-y-2 pt-2 border-t">
+                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">Main Text Color</Label>
+                  <div className="flex items-center gap-2">
+                    <div className="h-10 w-10 rounded-md overflow-hidden border shadow-sm shrink-0 relative">
+                      <input
+                        type="color"
+                        value={textHex}
+                        onChange={(e) => updateColors('text', e.target.value)}
+                        className="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
+                      />
+                    </div>
+                    <span className="text-xs text-muted-foreground font-mono">{textHex}</span>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
 
-                <AccordionItem value="social">
-                    <AccordionTrigger>
-                        <span className="flex items-center gap-2"><Smartphone size={16}/> Social</span>
-                    </AccordionTrigger>
-                    <AccordionContent className="space-y-4 pt-2">
-                        <div className="space-y-2">
-                            <Label htmlFor="social-instagram">Instagram</Label>
-                            <Input
-                                id="social-instagram"
-                                value={template.social?.instagram || ''}
-                                onChange={(e) => handleSocialChange('instagram', e.target.value)}
-                                placeholder="@yourbrand or https://instagram.com/yourbrand"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="social-facebook">Facebook</Label>
-                            <Input
-                                id="social-facebook"
-                                value={template.social?.facebook || ''}
-                                onChange={(e) => handleSocialChange('facebook', e.target.value)}
-                                placeholder="yourbrand or https://facebook.com/yourbrand"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="social-tiktok">TikTok</Label>
-                            <Input
-                                id="social-tiktok"
-                                value={template.social?.tiktok || ''}
-                                onChange={(e) => handleSocialChange('tiktok', e.target.value)}
-                                placeholder="@yourbrand or https://tiktok.com/@yourbrand"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="social-x">X</Label>
-                            <Input
-                                id="social-x"
-                                value={template.social?.x || ''}
-                                onChange={(e) => handleSocialChange('x', e.target.value)}
-                                placeholder="@yourbrand or https://x.com/yourbrand"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="social-youtube">YouTube</Label>
-                            <Input
-                                id="social-youtube"
-                                value={template.social?.youtube || ''}
-                                onChange={(e) => handleSocialChange('youtube', e.target.value)}
-                                placeholder="@yourbrand or https://youtube.com/@yourbrand"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="social-website">Website</Label>
-                            <Input
-                                id="social-website"
-                                value={template.social?.website || ''}
-                                onChange={(e) => handleSocialChange('website', e.target.value)}
-                                placeholder="https://yourbrand.com"
-                            />
-                        </div>
-                    </AccordionContent>
-                </AccordionItem>
-            </Accordion>
+            <AccordionItem value="icons">
+              <AccordionTrigger>
+                <span className="flex items-center gap-2"><Grid size={16} /> Icon</span>
+              </AccordionTrigger>
+              <AccordionContent className="pt-2">
+                <div className="grid grid-cols-4 gap-2">
+                  {ICON_OPTIONS.map((item, idx) => {
+                    const IsSelected = template.icon === item.icon;
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => handleChange('icon', item.icon)}
+                        className={`
+                          flex flex-col items-center justify-center gap-1 p-3 rounded-lg border transition-all
+                          ${IsSelected
+                            ? 'bg-primary text-primary-foreground border-primary ring-2 ring-primary ring-offset-2'
+                            : 'hover:bg-secondary hover:border-secondary-foreground/20 bg-white'
+                          }
+                        `}
+                      >
+                        <item.icon size={24} />
+                        <span className="text-[10px] font-medium truncate w-full text-center">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="social">
+              <AccordionTrigger>
+                <span className="flex items-center gap-2"><Smartphone size={16} /> Social</span>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-4 pt-2">
+                <div className="space-y-2">
+                  <Label htmlFor="social-instagram">Instagram</Label>
+                  <Input
+                    id="social-instagram"
+                    value={template.social?.instagram || ''}
+                    onChange={(e) => handleSocialChange('instagram', e.target.value)}
+                    placeholder="@yourbrand or https://instagram.com/yourbrand"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="social-facebook">Facebook</Label>
+                  <Input
+                    id="social-facebook"
+                    value={template.social?.facebook || ''}
+                    onChange={(e) => handleSocialChange('facebook', e.target.value)}
+                    placeholder="yourbrand or https://facebook.com/yourbrand"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="social-tiktok">TikTok</Label>
+                  <Input
+                    id="social-tiktok"
+                    value={template.social?.tiktok || ''}
+                    onChange={(e) => handleSocialChange('tiktok', e.target.value)}
+                    placeholder="@yourbrand or https://tiktok.com/@yourbrand"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="social-x">X</Label>
+                  <Input
+                    id="social-x"
+                    value={template.social?.x || ''}
+                    onChange={(e) => handleSocialChange('x', e.target.value)}
+                    placeholder="@yourbrand or https://x.com/yourbrand"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="social-youtube">YouTube</Label>
+                  <Input
+                    id="social-youtube"
+                    value={template.social?.youtube || ''}
+                    onChange={(e) => handleSocialChange('youtube', e.target.value)}
+                    placeholder="@yourbrand or https://youtube.com/@yourbrand"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="social-website">Website</Label>
+                  <Input
+                    id="social-website"
+                    value={template.social?.website || ''}
+                    onChange={(e) => handleSocialChange('website', e.target.value)}
+                    placeholder="https://yourbrand.com"
+                  />
+                </div>
+                <div className="space-y-2 pt-2 border-t">
+                  <Label htmlFor="googleMapsUrl">Google Maps Link or Place Name</Label>
+                  <Input
+                    id="googleMapsUrl"
+                    value={template.googleMapsUrl || ''}
+                    onChange={(e) => handleChange('googleMapsUrl', e.target.value)}
+                    placeholder="https://maps.google.com/?q=..."
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="mapsPrompt">Google Maps Note / Review Prompt</Label>
+                  <Input
+                    id="mapsPrompt"
+                    value={template.mapsPrompt || ''}
+                    onChange={(e) => handleChange('mapsPrompt', e.target.value)}
+                    placeholder="Optional note shown next to the map pin"
+                  />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </div>
 
         <div className="mt-8 border-t pt-6 lg:mt-auto lg:shrink-0">
-            {saveError && (
-                <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                    {saveError}
-                </div>
-            )}
-            <Button
-              size="lg"
-              className="w-full gap-2 text-lg font-semibold h-14"
-              onClick={handleSave}
-              disabled={saveBusy || logoUploadBusy || backgroundUploadBusy}
-            >
-                {saveBusy ? 'Saving...' : 'Save'} <CheckIcon size={20} />
-            </Button>
+          {saveError && (
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {saveError}
+            </div>
+          )}
+          <Button
+            size="lg"
+            className="w-full gap-2 text-lg font-semibold h-14"
+            onClick={handleSave}
+            disabled={saveBusy || logoUploadBusy || backgroundUploadBusy}
+          >
+            {saveBusy ? 'Saving...' : 'Save'} <CheckIcon size={20} />
+          </Button>
         </div>
       </div>
 
