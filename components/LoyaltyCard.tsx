@@ -262,7 +262,6 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
   const taglineText =
     template.tagline?.trim() ||
     `Collect ${totalStamps} stamps for a ${rewardName}`;
-  const descriptionText = template.description?.trim() || '';
 
   const panelStyle = {
     backgroundColor: hexToRgba(stampInactiveColor.hex, 0.35),
@@ -356,14 +355,6 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
             >
               {taglineText}
             </p>
-            {descriptionText && (
-              <p
-                className="font-normal text-[11px] leading-snug opacity-85 w-full px-1 whitespace-normal break-words"
-                style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
-              >
-                {descriptionText}
-              </p>
-            )}
           </div>
 
           {(displayName || shortCardCode) && (
