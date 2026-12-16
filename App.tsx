@@ -125,27 +125,44 @@ const setCanonicalLink = (href: string) => {
 };
 
 const setFavicon = (href?: string) => {
-  const iconHref = href?.trim() || DEFAULT_FAVICON;
-  let link = document.head.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
-  if (!link) {
-    link = document.createElement('link');
-    link.setAttribute('rel', 'icon');
-    document.head.appendChild(link);
+  const trimmed = href?.trim();
+  let iconHref = DEFAULT_FAVICON;
+
+  if (trimmed) {
+    if (trimmed.startsWith('data:image/')) {
+      iconHref = trimmed;
+    } else {
+      const separator = trimmed.includes('?') ? '&' : '?';
+      iconHref = `${trimmed}${separator}v=${Date.now()}`;
+    }
   }
+
+  const existingLinks = Array.from(
+    document.head.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]')
+  );
+  existingLinks.forEach((el) => el.remove());
+
+  const link = document.createElement('link');
+  link.setAttribute('rel', 'icon');
   link.setAttribute('href', iconHref);
-  if (iconHref.startsWith('data:image/png')) {
+
+  if (iconHref.startsWith('data:image/png') || /\.png(\?|$)/i.test(iconHref)) {
     link.setAttribute('type', 'image/png');
-  } else if (iconHref.startsWith('data:image/svg+xml') || iconHref.endsWith('.svg')) {
+  } else if (iconHref.startsWith('data:image/svg+xml') || /\.svg(\?|$)/i.test(iconHref)) {
     link.setAttribute('type', 'image/svg+xml');
-  } else if (iconHref.startsWith('data:image/jpeg') || iconHref.startsWith('data:image/jpg') || /\.(jpe?g)$/i.test(iconHref)) {
+  } else if (
+    iconHref.startsWith('data:image/jpeg') ||
+    iconHref.startsWith('data:image/jpg') ||
+    /\.jpe?g(\?|$)/i.test(iconHref)
+  ) {
     link.setAttribute('type', 'image/jpeg');
-  } else if (iconHref.startsWith('data:image/webp') || iconHref.endsWith('.webp')) {
+  } else if (iconHref.startsWith('data:image/webp') || /\.webp(\?|$)/i.test(iconHref)) {
     link.setAttribute('type', 'image/webp');
-  } else if (iconHref.endsWith('.ico')) {
+  } else if (/\.ico(\?|$)/i.test(iconHref)) {
     link.setAttribute('type', 'image/x-icon');
-  } else {
-    link.removeAttribute('type');
   }
+
+  document.head.appendChild(link);
 };
 
 const getSeoForPathname = (pathname: string): SeoConfig => {
@@ -209,14 +226,22 @@ const PublicCardWrapper: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
-    setFavicon(DEFAULT_FAVICON);
-    if (!isSupabaseConfigured || !slug || !uniqueId) { setLoading(false); return; }
+    let active = true;
+    if (!isSupabaseConfigured || !slug || !uniqueId) {
+      setLoading(false);
+      return;
+    }
+
     (async () => {
       const { data, error } = await supabase.rpc('get_public_card', {
         slug_input: slug,
         card_unique_id: uniqueId,
       });
-      if (error || !data) { setLoading(false); return; }
+      if (!active) return;
+      if (error || !data) {
+        setLoading(false);
+        return;
+      }
 
       const card: IssuedCard = {
         id: data.card.id,
@@ -267,6 +292,8 @@ const PublicCardWrapper: React.FC = () => {
         template = liveTemplate
           ? {
               ...baseTemplate,
+              description: liveTemplate.description ?? baseTemplate.description,
+              tagline: liveTemplate.tagline ?? baseTemplate.tagline,
               logoImage: pickNonEmpty(baseTemplate.logoImage, liveTemplate.logoImage),
               googleMapsUrl: pickNonEmpty(baseTemplate.googleMapsUrl, liveTemplate.googleMapsUrl),
               mapsPrompt: pickNonEmpty(baseTemplate.mapsPrompt, liveTemplate.mapsPrompt),
@@ -278,12 +305,15 @@ const PublicCardWrapper: React.FC = () => {
 
       if (template) {
         setCardData({ card, customer, template });
-        setFavicon(template.logoImage);
+        if (template.logoImage?.trim()) {
+          setFavicon(template.logoImage);
+        }
       }
       setLoading(false);
     })();
 
     return () => {
+      active = false;
       setFavicon(DEFAULT_FAVICON);
     };
   }, [slug, uniqueId]);
@@ -308,8 +338,16 @@ const PublicCardWrapper: React.FC = () => {
   const isRedeemed = card.status === 'Redeemed';
   const cardBackgroundHex = resolveHexAndOpacity(template.colors.background, '#f5f5f5').hex;
   const isDarkBackground = getHexLuminance(cardBackgroundHex) < 0.38;
-  const pageBackground = mixHexColors(cardBackgroundHex, isDarkBackground ? '#0b0b0d' : '#ffffff', isDarkBackground ? 0.64 : 0.22);
-  const shellBackground = mixHexColors(cardBackgroundHex, isDarkBackground ? '#1a1a1d' : '#ffffff', isDarkBackground ? 0.28 : 0.1);
+  const pageBackground = mixHexColors(
+    cardBackgroundHex,
+    isDarkBackground ? '#0b0b0d' : '#ffffff',
+    isDarkBackground ? 0.64 : 0.22
+  );
+  const shellBackground = mixHexColors(
+    cardBackgroundHex,
+    isDarkBackground ? '#1a1a1d' : '#ffffff',
+    isDarkBackground ? 0.28 : 0.1
+  );
   const haloColor = hexToRgba(cardBackgroundHex, isDarkBackground ? 0.44 : 0.28);
 
   return (
@@ -317,19 +355,20 @@ const PublicCardWrapper: React.FC = () => {
       className="min-h-screen w-full relative flex flex-col items-center justify-center animate-fade-in md:px-8 md:py-8"
       style={{
         backgroundColor: pageBackground,
-        backgroundImage: `radial-gradient(circle at top, ${hexToRgba(shellBackground, 0.42)} 0%, transparent 42%)`
+        backgroundImage: `radial-gradient(circle at top, ${hexToRgba(shellBackground, 0.42)} 0%, transparent 42%)`,
       }}
     >
       <div className="w-full min-h-[100dvh] flex items-center justify-center p-0 relative md:min-h-0">
-      <div className={cn(
-          "w-full h-[100dvh] md:h-[min(940px,calc(100dvh-2rem))] md:w-[min(436px,calc((100dvh-2rem)*0.4638))] md:max-w-full md:overflow-hidden md:rounded-[3.6rem] md:ring-1 md:ring-black/5",
-          isRedeemed && "opacity-50 grayscale-[0.6] pointer-events-none"
-        )}
-        style={{
-          backgroundColor: shellBackground,
-          boxShadow: `0 34px 96px -42px ${haloColor}, 0 18px 40px -28px rgba(15, 23, 42, 0.3)`
-        }}
-      >
+        <div
+          className={cn(
+            "w-full h-[100dvh] md:h-[min(940px,calc(100dvh-2rem))] md:w-[min(436px,calc((100dvh-2rem)*0.4638))] md:max-w-full md:overflow-hidden md:rounded-[3.6rem] md:ring-1 md:ring-black/5",
+            isRedeemed && "opacity-50 grayscale-[0.6] pointer-events-none"
+          )}
+          style={{
+            backgroundColor: shellBackground,
+            boxShadow: `0 34px 96px -42px ${haloColor}, 0 18px 40px -28px rgba(15, 23, 42, 0.3)`,
+          }}
+        >
           {withSuspense(
             <LoyaltyCard
               template={template}
@@ -344,7 +383,7 @@ const PublicCardWrapper: React.FC = () => {
               isRedeemed={isRedeemed}
             />
           )}
-      </div>
+        </div>
         {isRedeemed && (
           <div className="absolute inset-0 z-50 flex items-center justify-center">
             <div className="mx-6 w-full max-w-sm rounded-2xl bg-white/90 backdrop-blur-md shadow-xl border border-gray-200 p-6 text-center">
