@@ -428,9 +428,6 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
             ) : (
               <p className="text-xs sm:text-sm font-semibold leading-snug" style={{ color: textColor.hex }}>
                 Reward: <span className="font-bold">{rewardName}</span>
-                {totalStamps > stamps && (
-                  <span className="opacity-75 font-normal"> ({totalStamps - stamps} more to go)</span>
-                )}
               </p>
             )}
           </div>
@@ -439,8 +436,8 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
         {/* 3. QR & Social Section */}
         <div className="flex flex-col items-center gap-3">
           {(qrValue || mode === 'preview') && (
-            <div className="w-full rounded-3xl bg-white/95 text-gray-900 px-4 py-5 sm:p-5 shadow-sm border border-black/5 flex flex-col items-center text-center gap-3">
-              <div className="rounded-2xl border border-gray-100 bg-white p-2.5 shadow-2xs">
+            <div className="flex flex-col items-center text-center gap-2.5 pt-1">
+              <div className="rounded-2xl bg-white p-2.5 shadow-sm">
                 {qrValue ? (
                   <QrCodeDisplay
                     value={qrValue}
@@ -454,11 +451,17 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                 )}
               </div>
 
-              <div className="space-y-1">
-                <div className="text-sm sm:text-base font-bold text-gray-900 leading-tight">
+              <div className="space-y-0.5">
+                <div
+                  className="text-sm font-bold leading-tight"
+                  style={{ color: textColor.hex }}
+                >
                   Your Card QR
                 </div>
-                <p className="text-xs leading-relaxed text-gray-600 max-w-xs mx-auto">
+                <p
+                  className="text-xs leading-relaxed max-w-xs mx-auto opacity-80"
+                  style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
+                >
                   Show this at checkout. Staff will scan it to add your stamps.
                 </p>
               </div>
