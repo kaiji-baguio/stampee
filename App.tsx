@@ -16,13 +16,14 @@ import { fetchCustomersWithCards } from './lib/db/customers';
 import { fetchPublicScanEntryContext } from './lib/db/issuedCards';
 import { buildIssuedCardsKioskUrl, buildStaffPortalUrl, buildStaffScanEntryUrl } from './lib/links';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
-import { useSubscription } from './lib/useSubscription';
+import { useSubscription } from './components/SubscriptionContext';
 import { SubscriptionProvider } from './components/SubscriptionContext';
 import { APP_ORIGIN } from './lib/siteConfig';
 
 const SITE_ORIGIN = APP_ORIGIN;
 const DEFAULT_SOCIAL_DESCRIPTION = 'Stampee is a digital loyalty card platform for small businesses, including loyalty program for cafes, loyalty program for spa, loyalty program for laundry, loyalty program for carwash, and loyalty program for salons.';
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/social-preview-v2.jpg`;
+const DEFAULT_FAVICON = '/favicon.ico';
 const SERVICE_UNAVAILABLE_MESSAGE = 'Service is temporarily unavailable. Please try again later.';
 
 type SeoConfig = {
@@ -123,6 +124,30 @@ const setCanonicalLink = (href: string) => {
   link.setAttribute('href', href);
 };
 
+const setFavicon = (href?: string) => {
+  const iconHref = href?.trim() || DEFAULT_FAVICON;
+  let link = document.head.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'icon');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', iconHref);
+  if (iconHref.startsWith('data:image/png')) {
+    link.setAttribute('type', 'image/png');
+  } else if (iconHref.startsWith('data:image/svg+xml') || iconHref.endsWith('.svg')) {
+    link.setAttribute('type', 'image/svg+xml');
+  } else if (iconHref.startsWith('data:image/jpeg') || iconHref.startsWith('data:image/jpg') || /\.(jpe?g)$/i.test(iconHref)) {
+    link.setAttribute('type', 'image/jpeg');
+  } else if (iconHref.startsWith('data:image/webp') || iconHref.endsWith('.webp')) {
+    link.setAttribute('type', 'image/webp');
+  } else if (iconHref.endsWith('.ico')) {
+    link.setAttribute('type', 'image/x-icon');
+  } else {
+    link.removeAttribute('type');
+  }
+};
+
 const getSeoForPathname = (pathname: string): SeoConfig => {
   const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
   const canonical = `${SITE_ORIGIN}${normalizedPath}`;
@@ -184,6 +209,7 @@ const PublicCardWrapper: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
+    setFavicon(DEFAULT_FAVICON);
     if (!isSupabaseConfigured || !slug || !uniqueId) { setLoading(false); return; }
     (async () => {
       const { data, error } = await supabase.rpc('get_public_card', {
@@ -241,6 +267,7 @@ const PublicCardWrapper: React.FC = () => {
         template = liveTemplate
           ? {
               ...baseTemplate,
+              logoImage: pickNonEmpty(baseTemplate.logoImage, liveTemplate.logoImage),
               googleMapsUrl: pickNonEmpty(baseTemplate.googleMapsUrl, liveTemplate.googleMapsUrl),
               mapsPrompt: pickNonEmpty(baseTemplate.mapsPrompt, liveTemplate.mapsPrompt),
             }
@@ -249,9 +276,16 @@ const PublicCardWrapper: React.FC = () => {
         template = fromStoredTemplate(liveCampaignStored);
       }
 
-      if (template) setCardData({ card, customer, template });
+      if (template) {
+        setCardData({ card, customer, template });
+        setFavicon(template.logoImage);
+      }
       setLoading(false);
     })();
+
+    return () => {
+      setFavicon(DEFAULT_FAVICON);
+    };
   }, [slug, uniqueId]);
 
   if (loading) {
