@@ -206,29 +206,40 @@ const PublicCardWrapper: React.FC = () => {
         cards: [card],
       };
 
+      const liveCampaignStored = data.campaign
+        ? {
+            id: data.campaign.id,
+            name: data.campaign.name,
+            description: data.campaign.description ?? '',
+            rewardName: data.campaign.reward_name ?? '',
+            tagline: data.campaign.tagline,
+            backgroundImage: data.campaign.background_image,
+            backgroundOpacity: data.campaign.background_opacity,
+            logoImage: data.campaign.logo_image,
+            showLogo: data.campaign.show_logo,
+            titleSize: data.campaign.title_size,
+            iconKey: data.campaign.icon_key ?? 'cookie',
+            colors: data.campaign.colors,
+            totalStamps: data.campaign.total_stamps,
+            social: data.campaign.social,
+            googleMapsUrl: data.campaign.google_maps_url,
+            mapsPrompt: data.campaign.maps_prompt,
+          }
+        : undefined;
+
       let template: Template | undefined;
       if (card.templateSnapshot) {
-        template = fromStoredTemplate(card.templateSnapshot);
-      } else if (data.campaign) {
-        const stored = {
-          id: data.campaign.id,
-          name: data.campaign.name,
-          description: data.campaign.description ?? '',
-          rewardName: data.campaign.reward_name ?? '',
-          tagline: data.campaign.tagline,
-          backgroundImage: data.campaign.background_image,
-          backgroundOpacity: data.campaign.background_opacity,
-          logoImage: data.campaign.logo_image,
-          showLogo: data.campaign.show_logo,
-          titleSize: data.campaign.title_size,
-          iconKey: data.campaign.icon_key ?? 'cookie',
-          colors: data.campaign.colors,
-          totalStamps: data.campaign.total_stamps,
-          social: data.campaign.social,
-          googleMapsUrl: data.campaign.google_maps_url,
-          mapsPrompt: data.campaign.maps_prompt,
-        };
-        template = fromStoredTemplate(stored);
+        const baseTemplate = fromStoredTemplate(card.templateSnapshot);
+        const liveTemplate = liveCampaignStored ? fromStoredTemplate(liveCampaignStored) : undefined;
+        template = liveTemplate
+          ? {
+              ...baseTemplate,
+              googleMapsUrl: baseTemplate.googleMapsUrl ?? liveTemplate.googleMapsUrl,
+              mapsPrompt: baseTemplate.mapsPrompt ?? liveTemplate.mapsPrompt,
+            }
+          : baseTemplate;
+      } else if (liveCampaignStored) {
+        template = fromStoredTemplate(liveCampaignStored);
       }
 
       if (template) setCardData({ card, customer, template });
