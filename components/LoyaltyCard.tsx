@@ -77,7 +77,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
   ] as const;
 
   const orderedEntries = orderedSocial
-    .map((key) => [key, template.social?.[key]] as const)
+    .map((key) => [key, template.social?.[key]?.trim()] as const)
     .filter(([, value]) => !!value) as Array<[string, string]>;
 
   const normalizeSocialUrl = (platform: string, value: string) => {
@@ -108,8 +108,25 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
   };
 
-  const SimpleIcon = ({ icon, ...props }: React.SVGProps<SVGSVGElement> & { icon: { path: string; viewBox?: string } }) => (
-    <svg viewBox={icon.viewBox || "0 0 24 24"} aria-hidden="true" {...props}>
+  const SimpleIcon = ({
+    icon,
+    size = 16,
+    className: iconClassName,
+    style,
+  }: {
+    icon: { path: string; viewBox?: string };
+    size?: number;
+    className?: string;
+    style?: React.CSSProperties;
+  }) => (
+    <svg
+      viewBox={icon.viewBox || "0 0 24 24"}
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className={iconClassName}
+      style={style}
+    >
       <path fill="currentColor" d={icon.path} />
     </svg>
   );
@@ -117,15 +134,25 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
   const getSocialIcon = (platform: string) => {
     switch (platform) {
       case 'instagram':
-        return (props: React.SVGProps<SVGSVGElement>) => <SimpleIcon icon={siInstagram} {...props} />;
+        return ({ size = 16, className: c, style }: { size?: number; className?: string; style?: React.CSSProperties }) => (
+          <SimpleIcon icon={siInstagram} size={size} className={c} style={style} />
+        );
       case 'facebook':
-        return (props: React.SVGProps<SVGSVGElement>) => <SimpleIcon icon={siFacebook} {...props} />;
+        return ({ size = 16, className: c, style }: { size?: number; className?: string; style?: React.CSSProperties }) => (
+          <SimpleIcon icon={siFacebook} size={size} className={c} style={style} />
+        );
       case 'tiktok':
-        return (props: React.SVGProps<SVGSVGElement>) => <SimpleIcon icon={siTiktok} {...props} />;
+        return ({ size = 16, className: c, style }: { size?: number; className?: string; style?: React.CSSProperties }) => (
+          <SimpleIcon icon={siTiktok} size={size} className={c} style={style} />
+        );
       case 'x':
-        return (props: React.SVGProps<SVGSVGElement>) => <SimpleIcon icon={siX} {...props} />;
+        return ({ size = 16, className: c, style }: { size?: number; className?: string; style?: React.CSSProperties }) => (
+          <SimpleIcon icon={siX} size={size} className={c} style={style} />
+        );
       case 'youtube':
-        return (props: React.SVGProps<SVGSVGElement>) => <SimpleIcon icon={siYoutube} {...props} />;
+        return ({ size = 16, className: c, style }: { size?: number; className?: string; style?: React.CSSProperties }) => (
+          <SimpleIcon icon={siYoutube} size={size} className={c} style={style} />
+        );
       case 'website':
         return Globe;
       default:
@@ -167,10 +194,10 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
   }, [isCompleted, isRedeemed]);
 
   const stampSizing = (() => {
-    if (sizeVariant === 'compact' || totalStamps > 10) {
-      return { sizeClassName: "w-10 h-10 sm:w-11 sm:h-11", iconSize: 18 };
+    if (sizeVariant === 'compact' || totalStamps > 8) {
+      return { sizeClassName: "w-9 h-9 sm:w-11 sm:h-11", iconSize: 16 };
     }
-    return { sizeClassName: "w-11 h-11 sm:w-12 sm:h-12", iconSize: 20 };
+    return { sizeClassName: "w-10 h-10 sm:w-12 sm:h-12", iconSize: 18 };
   })();
 
   const handleStampClick = (index: number) => {
@@ -253,7 +280,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
   return (
     <div
       className={cn(
-        "relative w-full h-full overflow-y-auto no-scrollbar font-sans select-none flex flex-col justify-between items-center",
+        "relative w-full h-full overflow-hidden no-scrollbar font-sans select-none flex flex-col justify-center items-center",
         className
       )}
       style={{ backgroundColor: bgHex }}
@@ -294,17 +321,17 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
       {/* Main Single-View Dashboard Content */}
       <div
         className={cn(
-          "relative z-10 w-full max-w-md mx-auto my-auto flex flex-col px-3.5 pt-3 pb-3 sm:px-5 sm:py-3.5 gap-2.5",
-          mode === 'preview' && "pb-20"
+          "relative z-10 w-full max-w-md mx-auto flex flex-col px-3.5 py-2 sm:px-5 sm:py-3 gap-2",
+          mode === 'preview' && "pb-16"
         )}
       >
         {/* 1. Header & Cardholder Section */}
-        <div className="flex flex-col items-center text-center gap-2">
+        <div className="flex flex-col items-center text-center gap-1.5">
           {showLogo !== false && (
             <div
               className={cn(
-                "rounded-full shadow-md ring-2 ring-white/25 relative flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14",
-                template.logoImage ? "overflow-hidden p-0" : "p-2.5"
+                "rounded-full shadow-md ring-2 ring-white/25 relative flex items-center justify-center w-11 h-11 sm:w-14 sm:h-14",
+                template.logoImage ? "overflow-hidden p-0" : "p-2"
               )}
               style={{ backgroundColor: stampInactiveColor.hex }}
             >
@@ -315,20 +342,20 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Icon size={24} style={{ color: iconActiveColor.hex }} />
+                <Icon size={22} style={{ color: iconActiveColor.hex }} />
               )}
             </div>
           )}
 
           <div className="space-y-0.5">
             <h1
-              className="text-xl sm:text-2xl font-extrabold tracking-tight uppercase break-words drop-shadow-sm leading-tight"
+              className="text-lg sm:text-2xl font-extrabold tracking-tight uppercase break-words drop-shadow-sm leading-tight"
               style={{ color: textColor.hex }}
             >
               {template.name}
             </h1>
             <p
-              className="font-medium text-xs leading-snug opacity-90 max-w-xs mx-auto line-clamp-2"
+              className="font-medium text-[11px] sm:text-xs leading-tight opacity-90 max-w-xs mx-auto line-clamp-1"
               style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
             >
               {taglineText}
@@ -337,25 +364,25 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
 
           {(displayName || shortCardCode) && (
             <div
-              className="w-full rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2.5 backdrop-blur-md border"
+              className="w-full rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 backdrop-blur-md border"
               style={panelStyle}
             >
-              <div className="min-w-0 text-left space-y-0.5">
+              <div className="min-w-0 text-left">
                 <div
-                  className="text-[10px] font-bold uppercase tracking-widest opacity-70"
+                  className="text-[9px] font-bold uppercase tracking-widest opacity-70 leading-none"
                   style={{ color: textColor.hex }}
                 >
                   Cardholder
                 </div>
                 <div
-                  className="text-sm font-bold truncate leading-tight"
+                  className="text-xs sm:text-sm font-bold truncate leading-tight mt-0.5"
                   style={{ color: textColor.hex }}
                 >
                   {displayName || 'Member'}
                 </div>
                 {shortCardCode && (
                   <div
-                    className="text-[10px] font-mono opacity-65 leading-none"
+                    className="text-[10px] font-mono opacity-65 leading-none mt-0.5"
                     style={{ color: textColor.hex }}
                   >
                     ID: {shortCardCode}
@@ -370,7 +397,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                   color: iconActiveColor.hex,
                 }}
               >
-                <div className="text-sm sm:text-base font-black leading-none">
+                <div className="text-xs sm:text-sm font-black leading-none">
                   {stamps}/{totalStamps}
                 </div>
                 <div className="text-[9px] font-semibold uppercase tracking-wider opacity-85 mt-0.5 leading-none">
@@ -383,7 +410,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
 
         {/* 2. Stamps & Reward Section */}
         <div
-          className="rounded-3xl p-3 sm:p-3.5 backdrop-blur-md border flex flex-col items-center gap-2.5"
+          className="rounded-3xl p-2.5 sm:p-3.5 backdrop-blur-md border flex flex-col items-center gap-2"
           style={panelStyle}
         >
           <div
@@ -412,7 +439,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
 
             {isCompleted && !isRedeemed && !showReward && (
               <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-                <div className="w-40 h-40 sm:w-48 sm:h-48">
+                <div className="w-36 h-36 sm:w-44 sm:h-44">
                   {giftAnimation && (
                     <Suspense fallback={null}>
                       <LottiePlayer animationData={giftAnimation} loop={true} />
@@ -424,7 +451,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
           </div>
 
           <div
-            className="pt-2 border-t w-full text-center"
+            className="pt-1.5 border-t w-full text-center"
             style={{ borderColor: hexToRgba(textColor.hex, 0.1) }}
           >
             {isCompleted && !isRedeemed && shouldShowRewardModal ? (
@@ -432,12 +459,12 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                 <p className="text-xs sm:text-sm font-extrabold" style={{ color: textColor.hex }}>
                   🎉 Reward Unlocked!
                 </p>
-                <p className="text-xs opacity-90 leading-snug" style={{ color: textColor.hex }}>
+                <p className="text-[11px] sm:text-xs opacity-90 leading-snug" style={{ color: textColor.hex }}>
                   Your next <strong>{rewardName}</strong> is free! Show this to staff.
                 </p>
               </div>
             ) : (
-              <p className="text-xs font-semibold leading-snug" style={{ color: textColor.hex }}>
+              <p className="text-[11px] sm:text-xs font-semibold leading-snug" style={{ color: textColor.hex }}>
                 Reward: <span className="font-bold">{rewardName}</span>
               </p>
             )}
@@ -445,10 +472,10 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
         </div>
 
         {/* 3. QR & Social Section */}
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-1.5">
           {(qrValue || mode === 'preview') && (
             <div
-              className="w-full rounded-3xl px-3.5 py-2.5 sm:p-3 backdrop-blur-md border flex flex-col items-center text-center gap-1.5"
+              className="w-full rounded-3xl px-3 py-2 sm:p-3 backdrop-blur-md border flex flex-col items-center text-center gap-1"
               style={panelStyle}
             >
               <div className="rounded-xl bg-white p-1.5 shadow-sm">
@@ -456,24 +483,24 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                   <QrCodeDisplay
                     value={qrValue}
                     label="Card QR code"
-                    className="h-28 w-28 sm:h-32 sm:w-32 rounded-md"
+                    className="h-24 w-24 sm:h-28 sm:w-28 rounded-md"
                   />
                 ) : (
-                  <div className="h-28 w-28 sm:h-32 sm:w-32 flex items-center justify-center">
-                    <QrCode size={96} className="text-gray-900" />
+                  <div className="h-24 w-24 sm:h-28 sm:w-28 flex items-center justify-center">
+                    <QrCode size={80} className="text-gray-900" />
                   </div>
                 )}
               </div>
 
-              <div className="space-y-0.5">
+              <div>
                 <div
-                  className="text-xs sm:text-sm font-bold leading-tight"
+                  className="text-xs font-bold leading-tight"
                   style={{ color: textColor.hex }}
                 >
                   Your Card QR
                 </div>
                 <p
-                  className="text-[11px] leading-snug max-w-xs mx-auto opacity-80"
+                  className="text-[10px] leading-tight max-w-xs mx-auto opacity-80 mt-0.5"
                   style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
                 >
                   Show this at checkout. Staff will scan it to add your stamps.
@@ -483,10 +510,10 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
           )}
 
           {orderedEntries.length > 0 && (
-            <div className="flex items-center justify-center gap-3.5">
+            <div className="flex items-center justify-center gap-4 pt-0.5">
               {orderedEntries.map(([platform, value]) => {
                 const IconEl = getSocialIcon(platform);
-                const href = normalizeSocialUrl(platform, value as string);
+                const href = normalizeSocialUrl(platform, value);
                 const label = `${platform}: ${value}`;
                 return (
                   <a
@@ -496,7 +523,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                     rel="noreferrer"
                     aria-label={label}
                     title={label}
-                    className="w-6 h-6 flex items-center justify-center transition-opacity hover:opacity-80"
+                    className="inline-flex w-6 h-6 items-center justify-center transition-opacity hover:opacity-80"
                     style={{ color: textColor.hex }}
                   >
                     <IconEl size={16} />
@@ -512,10 +539,10 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
               target="_blank"
               rel="noreferrer"
               aria-label="Open Google Maps"
-              className="inline-flex items-center justify-center gap-1 text-[11px] text-center leading-tight opacity-85 hover:opacity-100 underline underline-offset-4 transition-opacity max-w-xs line-clamp-2"
+              className="inline-flex items-center justify-center gap-1 text-[11px] text-center leading-tight opacity-85 hover:opacity-100 underline underline-offset-4 transition-opacity max-w-xs line-clamp-1"
               style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
             >
-              <MapPin size={13} className="shrink-0" />
+              <MapPin size={12} className="shrink-0" />
               <span>{resolvedMapsPrompt || 'Open in Google Maps'}</span>
             </a>
           )}
