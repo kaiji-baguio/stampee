@@ -322,7 +322,7 @@ export const PublicCampaignSignupPage: React.FC = () => {
                     id="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Your full name"
+                    placeholder="Full name or unique nickname"
                     autoComplete="name"
                     required
                     className="h-12 rounded-xl border-black/10 text-[#1d1d1f] placeholder:text-[#8f9197]"
@@ -337,7 +337,7 @@ export const PublicCampaignSignupPage: React.FC = () => {
                     id="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder="you@cafekaiji.com"
                     autoComplete="email"
                     type="email"
                     className="h-12 rounded-xl border-black/10 text-[#1d1d1f] placeholder:text-[#8f9197]"
