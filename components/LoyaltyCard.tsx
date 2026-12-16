@@ -16,6 +16,7 @@ import {
   Share2,
 } from 'lucide-react';
 
+
 const LottiePlayer = lazy(() => import('lottie-react'));
 
 interface LoyaltyCardProps {
