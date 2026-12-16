@@ -23,6 +23,8 @@ interface LoyaltyCardProps {
   customerName?: string;
   cardId?: string;
   qrValue?: string;
+  googleMapsUrl?: string;
+  mapsPrompt?: string;
   sizeVariant?: 'default' | 'compact';
   history?: Transaction[];
   isRedeemed?: boolean;
