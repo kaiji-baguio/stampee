@@ -262,6 +262,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
   const taglineText =
     template.tagline?.trim() ||
     `Collect ${totalStamps} stamps for a ${rewardName}`;
+  const descriptionText = template.description?.trim() || '';
 
   const panelStyle = {
     backgroundColor: hexToRgba(stampInactiveColor.hex, 0.35),
@@ -275,7 +276,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
   return (
     <div
       className={cn(
-        "relative w-full h-full overflow-hidden no-scrollbar font-sans select-none flex flex-col justify-center items-center",
+        "relative w-full h-full overflow-y-auto no-scrollbar font-sans select-none flex flex-col items-center",
         className
       )}
       style={{ backgroundColor: bgHex }}
@@ -313,10 +314,10 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
         </div>
       )}
 
-      {/* Main Single-View Dashboard Content */}
+      {/* Main Content */}
       <div
         className={cn(
-          "relative z-10 w-full flex flex-col px-2.5 py-2 sm:px-4 sm:py-3 gap-2",
+          "relative z-10 w-full my-auto flex flex-col px-2.5 py-2 sm:px-4 sm:py-3 gap-2",
           mode === 'preview' && "pb-16"
         )}
       >
@@ -350,11 +351,19 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
               {template.name}
             </h1>
             <p
-              className="font-medium text-[11px] sm:text-xs leading-snug opacity-90 w-full px-1"
+              className="font-medium text-[11px] sm:text-xs leading-snug opacity-90 w-full px-1 whitespace-normal break-words"
               style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
             >
               {taglineText}
             </p>
+            {descriptionText && (
+              <p
+                className="font-normal text-[11px] leading-snug opacity-85 w-full px-1 whitespace-normal break-words"
+                style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
+              >
+                {descriptionText}
+              </p>
+            )}
           </div>
 
           {(displayName || shortCardCode) && (
@@ -454,12 +463,12 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                 <p className="text-xs sm:text-sm font-extrabold" style={{ color: textColor.hex }}>
                   🎉 Reward Unlocked!
                 </p>
-                <p className="text-[11px] sm:text-xs opacity-90 leading-snug" style={{ color: textColor.hex }}>
+                <p className="text-[11px] sm:text-xs opacity-90 leading-snug whitespace-normal break-words" style={{ color: textColor.hex }}>
                   Your next <strong>{rewardName}</strong> is free! Show this to staff.
                 </p>
               </div>
             ) : (
-              <p className="text-[11px] sm:text-xs font-semibold leading-snug" style={{ color: textColor.hex }}>
+              <p className="text-[11px] sm:text-xs font-semibold leading-snug whitespace-normal break-words" style={{ color: textColor.hex }}>
                 Reward: <span className="font-bold">{rewardName}</span>
               </p>
             )}
@@ -495,7 +504,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
                   Your Card QR
                 </div>
                 <p
-                  className="text-[10px] leading-snug w-full opacity-80 mt-0.5"
+                  className="text-[10px] leading-snug w-full opacity-80 mt-0.5 whitespace-normal break-words"
                   style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
                 >
                   Show this at checkout. Staff will scan it to add your stamps.
@@ -533,7 +542,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
               target="_blank"
               rel="noreferrer"
               aria-label="Open Google Maps"
-              className="inline-flex items-center justify-center gap-1 text-[11px] text-center leading-snug opacity-85 hover:opacity-100 underline underline-offset-4 transition-opacity w-full px-1"
+              className="inline-flex items-center justify-center gap-1 text-[11px] text-center leading-snug opacity-85 hover:opacity-100 underline underline-offset-4 transition-opacity w-full px-1 whitespace-normal break-words"
               style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
             >
               <MapPin size={12} width={12} height={12} className="shrink-0" />
