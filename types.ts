@@ -39,6 +39,8 @@ export interface Template {
   colors: ThemeColors;
   totalStamps: number;
   social?: SocialLinks;
+  googleMapsUrl?: string;
+  mapsPrompt?: string;
 }
 
 export interface SocialLinks {
