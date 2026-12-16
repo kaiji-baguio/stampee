@@ -18,6 +18,8 @@ interface CampaignRow {
   colors: Record<string, string>;
   total_stamps: number;
   social: Record<string, string> | null;
+  google_maps_url: string | null;
+  maps_prompt: string | null;
 }
 
 export function rowToStoredTemplate(row: CampaignRow): StoredTemplate {
@@ -37,6 +39,8 @@ export function rowToStoredTemplate(row: CampaignRow): StoredTemplate {
     colors: row.colors as StoredTemplate['colors'],
     totalStamps: row.total_stamps,
     social: row.social as StoredTemplate['social'],
+    googleMapsUrl: row.google_maps_url ?? undefined,
+    mapsPrompt: row.maps_prompt ?? undefined,
   };
 }
 
@@ -58,6 +62,8 @@ function templateToRow(t: StoredTemplate, ownerId: string) {
     colors: t.colors,
     total_stamps: t.totalStamps,
     social: t.social ?? null,
+    google_maps_url: t.googleMapsUrl ?? null,
+    maps_prompt: t.mapsPrompt ?? null,
   };
 }
 
