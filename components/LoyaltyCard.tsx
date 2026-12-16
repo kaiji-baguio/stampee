@@ -248,10 +248,9 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
     borderColor: hexToRgba(textColor.hex, 0.12),
   };
 
-  const resolvedMapsUrl = googleMapsUrl?.trim() ? normalizeMapsUrl(googleMapsUrl) : '';
-  const resolvedMapsPrompt =
-    mapsPrompt?.trim() ||
-    "Enjoying your visit? Leave us a review and claim a small token of appreciation";
+  const rawMapsValue = googleMapsUrl?.trim() || template.googleMapsUrl?.trim() || '';
+  const resolvedMapsUrl = rawMapsValue ? normalizeMapsUrl(rawMapsValue) : '';
+  const resolvedMapsPrompt = mapsPrompt?.trim() || template.mapsPrompt?.trim() || '';
 
   return (
     <div
@@ -519,7 +518,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
               style={{ color: hexToRgba(mutedColor.hex, mutedColor.opacity) }}
             >
               <MapPin size={14} className="shrink-0" />
-              <span>{resolvedMapsPrompt}</span>
+              <span>{resolvedMapsPrompt || 'Open in Google Maps'}</span>
             </a>
           )}
         </div>
