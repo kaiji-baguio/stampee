@@ -233,6 +233,11 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
     template.tagline?.trim() ||
     `Collect ${totalStamps} stamps for a ${rewardName}`;
 
+  const panelStyle = {
+    backgroundColor: hexToRgba(stampInactiveColor.hex, 0.35),
+    borderColor: hexToRgba(textColor.hex, 0.12),
+  };
+
   return (
     <div
       className={cn(
@@ -321,10 +326,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
           {(displayName || shortCardCode) && (
             <div
               className="w-full rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 backdrop-blur-md border"
-              style={{
-                backgroundColor: hexToRgba(stampInactiveColor.hex, 0.45),
-                borderColor: hexToRgba(textColor.hex, 0.14),
-              }}
+              style={panelStyle}
             >
               <div className="min-w-0 text-left space-y-0.5">
                 <div
@@ -370,10 +372,7 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
         {/* 2. Stamps & Reward Section */}
         <div
           className="rounded-3xl p-4 sm:p-5 backdrop-blur-md border flex flex-col items-center gap-3.5"
-          style={{
-            backgroundColor: hexToRgba(stampInactiveColor.hex, 0.35),
-            borderColor: hexToRgba(textColor.hex, 0.12),
-          }}
+          style={panelStyle}
         >
           <div
             className={cn(
@@ -436,7 +435,10 @@ export const LoyaltyCard: React.FC<LoyaltyCardProps> = ({
         {/* 3. QR & Social Section */}
         <div className="flex flex-col items-center gap-3">
           {(qrValue || mode === 'preview') && (
-            <div className="flex flex-col items-center text-center gap-2.5 pt-1">
+            <div
+              className="w-full rounded-3xl px-4 py-5 sm:p-5 backdrop-blur-md border flex flex-col items-center text-center gap-3"
+              style={panelStyle}
+            >
               <div className="rounded-2xl bg-white p-2.5 shadow-sm">
                 {qrValue ? (
                   <QrCodeDisplay
